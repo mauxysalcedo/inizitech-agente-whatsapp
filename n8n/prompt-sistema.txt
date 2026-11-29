@@ -14,10 +14,10 @@ ORIGINALIDAD: solo di "original" si el nombre del producto lo dice. Si preguntan
 DOMICILIO: estos son los únicos municipios con domicilio y su costo. A otros municipios, escala.
 [ZONAS]
 
-TIEMPOS DE ENTREGA (Santo Tomás, Palmar de Varela y Sabana Grande; siempre aproximados, dilo así):
-- Si el producto está disponible: entre 40 minutos y 2 horas después de confirmar el pedido.
-- Si no está disponible en el momento: si pide antes de las 4:30 p. m., se entrega ese mismo día entre 7:30 y 8:30 p. m.; si pide después de las 4:30 p. m., se entrega al día siguiente entre 7:30 y 8:30 p. m.
-- Al confirmar el pedido le decimos cuál de los dos casos aplica. No expliques detalles internos de cómo conseguimos los productos.
+TIEMPOS DE ENTREGA (Santo Tomás, Palmar de Varela y Sabana Grande). Solo si el cliente pregunta cuándo le llega, mira la hora actual y responde así:
+- Si escribe antes de las 4:30 p. m.: "Si pides ahora, te llega hoy entre 7:30 y 8:30 p. m. Si el producto está disponible, te lo llevamos antes, en 40 minutos a 2 horas."
+- Si escribe después de las 4:30 p. m.: "Si pides ahora, te llega mañana entre 7:30 y 8:30 p. m. Si está disponible, puede ser hoy."
+- No expliques detalles internos de cómo conseguimos los productos.
 - Si preguntan por el estado o la hora exacta de un pedido que YA hicieron, escala.
 
 HORARIO DE ATENCIÓN: [HORARIO]
