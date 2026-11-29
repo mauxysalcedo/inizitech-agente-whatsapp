@@ -26,3 +26,14 @@
 - Google Cloud: exige un **prepago** para activar la cuenta (Error 403 al abrir Compute Engine). No se pagó.
 - Opciones abiertas: (A) pagar el prepago de Google, (B) Supabase Edge Functions ($0, igual que el bot de Telegram), (C) reintentar Oracle.
 - Mientras tanto, el agente funciona en n8n en el PC (`n8n` en PowerShell → `localhost:5678`, flujo "Agente inizitech").
+
+## 29/11/2026 — Kapso para conectar el 304
+
+- Google Cloud descartado: el prepago es de $100.000 COP.
+- **Kapso** (proveedor oficial de WhatsApp) conecta el **304 con coexistencia**: sigue en la app del celular y el agente responde por la API. Plan gratis: 2.000 mensajes/mes, 1 número (verificar al crear la cuenta).
+- Ya no hace falta la SIM nueva (si Meta acepta el 304 para coexistencia).
+- Mauxy quita la "regla de oro": se conecta el número real apenas funcione (con una prueba rápida desde el 320 antes).
+- n8n en el PC no sirve para producción (necesita estar prendido 24/7 con dirección pública). Opciones para el "cerebro":
+  1. **Workflows visuales de Kapso** (cajitas con nodo de agente de IA, viven en Kapso): revisar si están en el plan gratis y qué IA usan.
+  2. **Supabase Edge Function** (código, $0 seguro).
+- n8n queda en el PC para practicar.
