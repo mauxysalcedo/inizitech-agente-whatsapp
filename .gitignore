@@ -1,0 +1,14 @@
+# Claves y secretos: NUNCA se suben a GitHub
+.env
+.env.*
+*.key
+*.pem
+credenciales*
+secrets*
+# Copias de seguridad de n8n (pueden traer credenciales)
+backups/
+*.tar.gz
+# Basura del sistema
+.DS_Store
+Thumbs.db
+node_modules/

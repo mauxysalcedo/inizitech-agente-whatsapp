@@ -1,0 +1,32 @@
+# Agente de WhatsApp de Inizitech
+
+Agente de IA que responde los mensajes de WhatsApp de Inizitech: precios, domicilios, pagos, garantía y el link del pedido rápido. Lo que necesita a una persona (comprobantes, garantías, Sistecrédito, quejas) lo avisa por Telegram.
+
+**Stack (todo $0):** n8n en Oracle Cloud Always Free · Gemini (Google AI Studio) · Supabase (proyecto "inizitech Project") · WhatsApp Cloud API · bot de Telegram existente para avisos.
+
+## Carpetas
+
+| Carpeta | Qué hay |
+| --- | --- |
+| `PLAN-BOT.md` | Plan aprobado: reglas, textos fijos, pasos y pruebas |
+| `servidor/` | Instalación de n8n en Oracle (Docker + HTTPS + copias de seguridad) |
+| `n8n/` | Flujos de n8n en JSON para importar |
+| `supabase/` | Cambios de la base de datos (por ejemplo, `bot_pausas`) |
+| `docs/` | Manual simple: cómo cambiar textos y precios, pausar el bot y qué hacer si falla |
+
+## Reglas de seguridad
+
+- Ninguna clave ni token va en este repo. Viven en variables de entorno del servidor o en las credenciales de n8n.
+- En Supabase el agente solo lee `productos_publicos` y `zonas_domicilio` con la clave pública, y solo escribe en `bot_pausas`.
+- A Gemini nunca le llegan datos personales: pedidos y comprobantes van por reglas fijas.
+
+## Estado
+
+- [ ] Paso 4: servidor con n8n en Oracle
+- [ ] Paso 5: app de Meta y número de prueba
+- [ ] Paso 6: Supabase (`bot_pausas`, lectura pública)
+- [ ] Paso 7: flujo principal de n8n
+- [ ] Paso 8: `/pausa` y `/activar` en Telegram
+- [ ] Paso 9: pruebas con amigos
+- [ ] Paso 10: número real
+- [ ] Paso 12: manual final
