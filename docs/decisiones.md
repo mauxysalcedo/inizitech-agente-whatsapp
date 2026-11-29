@@ -37,3 +37,10 @@
   1. **Workflows visuales de Kapso** (cajitas con nodo de agente de IA, viven en Kapso): revisar si están en el plan gratis y qué IA usan.
   2. **Supabase Edge Function** (código, $0 seguro).
 - n8n queda en el PC para practicar.
+
+## 29/11/2026 — Decisión final para diciembre: Kapso + Supabase
+
+- El agente vive en una **Supabase Edge Function nueva** (`whatsapp-agente`), al lado del bot de Telegram, sin tocar las funciones existentes.
+- WhatsApp entra por **Kapso** (304 con coexistencia).
+- La pausa es automática: cuando Mauxy responde desde el celular, Kapso avisa y el agente se calla 30 min (no hace falta tocar `telegram-webhook`).
+- n8n queda para más adelante (cuando haya servidor: Oracle con otra tarjeta, servidor pago o n8n Cloud).

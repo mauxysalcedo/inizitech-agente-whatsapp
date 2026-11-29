@@ -2,7 +2,7 @@
 
 Agente de IA que responde los mensajes de WhatsApp de Inizitech: precios, domicilios, pagos, garantía y el link del pedido rápido. Lo que necesita a una persona (comprobantes, garantías, Sistecrédito, quejas) lo avisa por Telegram.
 
-**Stack (todo $0):** n8n en Oracle Cloud Always Free · Gemini (Google AI Studio) · Supabase (proyecto "inizitech Project") · WhatsApp Cloud API · bot de Telegram existente para avisos.
+**Stack (todo $0):** Supabase Edge Function (cerebro) · Kapso (WhatsApp, número 304 con coexistencia) · Gemini (Google AI Studio) · Supabase (precios, domicilios, pausas) · bot de Telegram existente para avisos. n8n queda para más adelante (ver `docs/decisiones.md`).
 
 ## Carpetas
 
