@@ -28,7 +28,8 @@ Agente de IA que responde los mensajes de WhatsApp de Inizitech: precios, domici
 - [ ] Paso 4: servidor con n8n en Oracle (subdominio `inizitech-bot.duckdns.org` ya reservado)
 - [x] Paso 5: app de Meta "Inizitech Agente" y número de prueba (+1 555 162 1686). Mensaje de prueba recibido el 28/11. Falta conectar el webhook a n8n
 - [x] Paso 6: Supabase. `productos_publicos` y `zonas_domicilio` se leen con la clave pública (probado 28/11). `bot_pausas` creada con RLS cerrada + funciones `pausar_chat` / `chat_pausado` protegidas con secreto en Vault (`bot_pausas_secreto`). Probado
-- [ ] Paso 7: flujo principal de n8n
+- [~] Paso 7 (parte 1): `n8n/agente-pruebas.json` funcionando en el chat de prueba de n8n el 29/11 (todo en verde, respuesta en ~24 s con Gemini 3.8 Flash). Pendiente: conectar WhatsApp, reglas fijas (pausa, comprobantes, audios), aviso a Telegram, modelo de respaldo y tiempo máximo
+- [ ] Paso 7 (parte 2): flujo principal de n8n
 - [ ] Paso 8: `/pausa` y `/activar` en Telegram
 - [ ] Paso 9: pruebas con amigos
 - [ ] Paso 10: número real
