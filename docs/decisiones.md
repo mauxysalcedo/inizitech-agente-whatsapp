@@ -19,3 +19,10 @@
 - La SIM nueva **no** se instala en WhatsApp del celular: se registra directo en la app de Meta "Inizitech Agente".
 - En paralelo se intenta la coexistencia con el 304 (verificación del negocio + Tech Provider), sin prisa.
 - El 304 y el 320 siguen igual en el celular.
+
+## 29/11/2026 — Dónde va a vivir el agente (PENDIENTE)
+
+- Oracle Cloud: registro rechazado (devolvieron el cobro de verificación).
+- Google Cloud: exige un **prepago** para activar la cuenta (Error 403 al abrir Compute Engine). No se pagó.
+- Opciones abiertas: (A) pagar el prepago de Google, (B) Supabase Edge Functions ($0, igual que el bot de Telegram), (C) reintentar Oracle.
+- Mientras tanto, el agente funciona en n8n en el PC (`n8n` en PowerShell → `localhost:5678`, flujo "Agente inizitech").
