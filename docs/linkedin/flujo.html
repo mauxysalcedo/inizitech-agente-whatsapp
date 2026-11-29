@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b1020;font-family:Inter,sans-serif}
+svg text{font-family:Inter,sans-serif}
+.mono{font-family:'JetBrains Mono',monospace}
+</style></head><body>
+<svg width="1080" height="1080" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b93b0"/></marker>
+ <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f59e0b"/></marker>
+</defs>
+<rect width="1080" height="1080" fill="#0b1020"/>
+<text x="60" y="88" fill="#fff" font-size="40" font-weight="800">Agente de ventas en WhatsApp</text>
+<text x="60" y="128" fill="#8b93b0" font-size="22">Arquitectura · Inizitech</text>
+
+<!-- fila 1 -->
+<g>
+ <rect x="60" y="180" width="270" height="110" rx="16" fill="#111a33" stroke="#25D366" stroke-width="2"/>
+ <text x="84" y="224" fill="#fff" font-size="24" font-weight="700">Cliente</text>
+ <text x="84" y="258" fill="#8b93b0" font-size="18">WhatsApp</text>
+ <rect x="405" y="180" width="270" height="110" rx="16" fill="#111a33" stroke="#7c8cff" stroke-width="2"/>
+ <text x="429" y="224" fill="#fff" font-size="24" font-weight="700">Kapso</text>
+ <text x="429" y="258" fill="#8b93b0" font-size="18">Cloud API · coexistencia</text>
+ <rect x="750" y="180" width="270" height="110" rx="16" fill="#111a33" stroke="#3ecf8e" stroke-width="2"/>
+ <text x="774" y="224" fill="#fff" font-size="24" font-weight="700">Edge Function</text>
+ <text x="774" y="258" fill="#8b93b0" font-size="18">Supabase · webhook HMAC</text>
+ <line x1="330" y1="235" x2="400" y2="235" stroke="#8b93b0" stroke-width="2.5" marker-end="url(#a)"/>
+ <line x1="675" y1="235" x2="745" y2="235" stroke="#8b93b0" stroke-width="2.5" marker-end="url(#a)"/>
+</g>
+
+<line x1="885" y1="290" x2="885" y2="345" stroke="#8b93b0" stroke-width="2.5" marker-end="url(#a)"/>
+
+<!-- router -->
+<rect x="60" y="350" width="960" height="190" rx="16" fill="#0f172e" stroke="#2a3558" stroke-width="2"/>
+<text x="84" y="392" fill="#fff" font-size="24" font-weight="700">Router de reglas determinísticas</text>
+<text x="84" y="422" fill="#8b93b0" font-size="18">Sin LLM: pedidos y comprobantes nunca llegan al modelo</text>
+<g font-size="17" class="mono">
+ <rect x="84" y="446" width="210" height="66" rx="10" fill="#151f3d"/><text x="100" y="474" fill="#c7d0f0">¿chat en pausa?</text><text x="100" y="498" fill="#8b93b0">→ humano activo</text>
+ <rect x="310" y="446" width="210" height="66" rx="10" fill="#151f3d"/><text x="326" y="474" fill="#c7d0f0">pedido INZ-####</text><text x="326" y="498" fill="#8b93b0">→ formas de pago</text>
+ <rect x="536" y="446" width="210" height="66" rx="10" fill="#151f3d"/><text x="552" y="474" fill="#c7d0f0">imagen / PDF</text><text x="552" y="498" fill="#8b93b0">→ comprobante</text>
+ <rect x="762" y="446" width="234" height="66" rx="10" fill="#151f3d"/><text x="778" y="474" fill="#c7d0f0">audio / sticker</text><text x="778" y="498" fill="#8b93b0">→ pedir texto</text>
+</g>
+
+<line x1="540" y1="540" x2="540" y2="595" stroke="#8b93b0" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="556" y="575" fill="#8b93b0" font-size="17">resto de mensajes</text>
+
+<!-- agente -->
+<rect x="330" y="600" width="420" height="120" rx="16" fill="#151a3a" stroke="#a78bfa" stroke-width="2"/>
+<text x="354" y="646" fill="#fff" font-size="24" font-weight="700">Agente · Gemini Flash</text>
+<text x="354" y="678" fill="#8b93b0" font-size="18">system prompt + fallback de modelo</text>
+<text x="354" y="704" fill="#8b93b0" font-size="18">PII enmascarada antes del LLM</text>
+
+<rect x="60" y="600" width="230" height="120" rx="16" fill="#111a33" stroke="#3ecf8e" stroke-width="2"/>
+<text x="80" y="644" fill="#fff" font-size="21" font-weight="700">Postgres</text>
+<text x="80" y="674" fill="#8b93b0" font-size="17">catálogo + domicilios</text>
+<text x="80" y="700" fill="#8b93b0" font-size="17">en vivo · RLS</text>
+<line x1="290" y1="660" x2="325" y2="660" stroke="#8b93b0" stroke-width="2.5" marker-end="url(#a)"/>
+
+<rect x="790" y="600" width="230" height="120" rx="16" fill="#111a33" stroke="#3ecf8e" stroke-width="2"/>
+<text x="810" y="644" fill="#fff" font-size="21" font-weight="700">Memoria</text>
+<text x="810" y="674" fill="#8b93b0" font-size="17">últimos 10 mensajes</text>
+<text x="810" y="700" fill="#8b93b0" font-size="17">TTL 24 h · RLS</text>
+<line x1="790" y1="660" x2="755" y2="660" stroke="#8b93b0" stroke-width="2.5" marker-end="url(#a)"/>
+
+<!-- salidas -->
+<line x1="460" y1="720" x2="300" y2="790" stroke="#8b93b0" stroke-width="2.5" marker-end="url(#a)"/>
+<line x1="620" y1="720" x2="780" y2="790" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#r)"/>
+<rect x="60" y="795" width="440" height="100" rx="16" fill="#111a33" stroke="#25D366" stroke-width="2"/>
+<text x="84" y="838" fill="#fff" font-size="22" font-weight="700">Respuesta al cliente</text>
+<text x="84" y="870" fill="#8b93b0" font-size="18">precio · domicilio · link de pedido</text>
+<rect x="580" y="795" width="440" height="100" rx="16" fill="#1d1708" stroke="#f59e0b" stroke-width="2"/>
+<text x="604" y="838" fill="#fff" font-size="22" font-weight="700">Human-in-the-loop</text>
+<text x="604" y="870" fill="#8b93b0" font-size="18">alerta Telegram + pausa automática</text>
+
+<text x="60" y="970" fill="#c7d0f0" font-size="20" font-weight="600">Prototipo en n8n → producción en Supabase Edge Functions</text>
+<text x="60" y="1006" fill="#8b93b0" font-size="18">Kapso · Supabase · Gemini · Telegram · $0 de infraestructura</text>
+</svg></body></html>
