@@ -44,3 +44,9 @@
 - WhatsApp entra por **Kapso** (304 con coexistencia).
 - La pausa es automática: cuando Mauxy responde desde el celular, Kapso avisa y el agente se calla 30 min (no hace falta tocar `telegram-webhook`).
 - n8n queda para más adelante (cuando haya servidor: Oracle con otra tarjeta, servidor pago o n8n Cloud).
+
+## 29/11/2026 — Hoja de ruta
+
+1. **Ahora:** terminar Kapso + Supabase (agente `whatsapp-agente` ya desplegado).
+2. **Siguiente:** Kapso + n8n en **Hostinger VPS** (plan KVM 1, ~25.000 COP/mes en promoción, pago por adelantado; verificar el total y la renovación antes de comprar).
+   Idea de negocio: replicar este modelo para otros negocios y cobrarles sobre eso.
