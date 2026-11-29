@@ -22,8 +22,10 @@ Agente de IA que responde los mensajes de WhatsApp de Inizitech: precios, domici
 
 ## Estado
 
-- [ ] Paso 4: servidor con n8n en Oracle
-- [ ] Paso 5: app de Meta y número de prueba
+- [x] Paso 3: clave de Gemini (guardada por Mauxy, fuera del repo)
+- [ ] Paso 2: cuenta de Oracle (registro hecho el 28/11, esperando correo de cuenta lista)
+- [ ] Paso 4: servidor con n8n en Oracle (subdominio `inizitech-bot.duckdns.org` ya reservado)
+- [x] Paso 5: app de Meta "Inizitech Agente" y número de prueba (+1 555 162 1686). Mensaje de prueba recibido el 28/11. Falta conectar el webhook a n8n
 - [ ] Paso 6: Supabase (`bot_pausas`, lectura pública)
 - [ ] Paso 7: flujo principal de n8n
 - [ ] Paso 8: `/pausa` y `/activar` en Telegram
