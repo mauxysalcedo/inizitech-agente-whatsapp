@@ -24,6 +24,7 @@ Agente de IA que responde los mensajes de WhatsApp de Inizitech: precios, domici
 
 - [x] Paso 3: clave de Gemini (guardada por Mauxy, fuera del repo)
 - [ ] Paso 2: cuenta de Oracle (registro hecho el 28/11, esperando correo de cuenta lista)
+- [x] Paso 4-PC (temporal): n8n 2.49.8 instalado en el PC de Mauxy (Node 24.22.3, `npm install -g n8n`). Se prende con `n8n` en PowerShell y se usa en `localhost:5678`. Para construir y probar mientras llega Oracle
 - [ ] Paso 4: servidor con n8n en Oracle (subdominio `inizitech-bot.duckdns.org` ya reservado)
 - [x] Paso 5: app de Meta "Inizitech Agente" y número de prueba (+1 555 162 1686). Mensaje de prueba recibido el 28/11. Falta conectar el webhook a n8n
 - [x] Paso 6: Supabase. `productos_publicos` y `zonas_domicilio` se leen con la clave pública (probado 28/11). `bot_pausas` creada con RLS cerrada + funciones `pausar_chat` / `chat_pausado` protegidas con secreto en Vault (`bot_pausas_secreto`). Probado
