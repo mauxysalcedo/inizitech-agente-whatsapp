@@ -12,7 +12,7 @@ Agente de IA que responde los mensajes de WhatsApp de Inizitech: precios, domici
 | `servidor/` | Instalación de n8n en Oracle (Docker + HTTPS + copias de seguridad) |
 | `n8n/` | Flujos de n8n en JSON para importar |
 | `supabase/` | Cambios de la base de datos (por ejemplo, `bot_pausas`) |
-| `docs/` | Manual simple: cómo cambiar textos y precios, pausar el bot y qué hacer si falla |
+| `docs/` | Decisiones, configuración (datos no secretos) y manual simple: cómo cambiar textos y precios, pausar el bot y qué hacer si falla |
 
 ## Reglas de seguridad
 
