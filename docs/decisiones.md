@@ -12,3 +12,10 @@
 - **No** conectar el 304 directo a la API sin coexistencia: se saldría de la app del celular.
 - El número real se conecta solo cuando pasen las pruebas del paso 9 (regla de oro del plan).
 - Cambiar de número de prueba al 304 en n8n = cambiar el Phone Number ID en el nodo de configuración.
+
+## 28/11/2026 (actualización) — SIM nueva para arrancar
+
+- Mauxy compra una **SIM prepago nueva** solo para el agente (opción B). Es lo más rápido: no necesita verificación del negocio ni trámite de proveedor.
+- La SIM nueva **no** se instala en WhatsApp del celular: se registra directo en la app de Meta "Inizitech Agente".
+- En paralelo se intenta la coexistencia con el 304 (verificación del negocio + Tech Provider), sin prisa.
+- El 304 y el 320 siguen igual en el celular.
