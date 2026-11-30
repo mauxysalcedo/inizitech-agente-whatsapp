@@ -36,3 +36,7 @@ Agente de IA que responde los mensajes de WhatsApp de Inizitech: precios, domici
 - [ ] Paso 9: pruebas con amigos
 - [ ] Paso 10: número real
 - [ ] Paso 12: manual final
+
+## Habilidades de Claude
+
+Las habilidades de este proyecto (`agente-ventas-inizitech`, `agente-whatsapp-negocios`, `automatizaciones-n8n`) y las demás de Mauxy viven en el repo [`mauxysalcedo/claude-skills`](https://github.com/mauxysalcedo/claude-skills), no aquí.
