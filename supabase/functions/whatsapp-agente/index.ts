@@ -132,9 +132,16 @@ async function textos(): Promise<Record<string, string>> {
   return Object.fromEntries(filas.map((f) => [f.clave, f.valor]));
 }
 
+// Fila especial de bot_pausas: si está pausada, el agente no le responde a NADIE (/apagar).
+const INTERRUPTOR_GENERAL = '00000000';
 const pausar = (telefono: string, minutos: number, motivo: string) =>
   rpc('pausar_chat', { p_telefono: telefono, p_minutos: minutos, p_motivo: motivo });
-const estaPausado = (telefono: string) => rpc<boolean>('chat_pausado', { p_telefono: telefono });
+const chatPausado = (telefono: string) => rpc<boolean>('chat_pausado', { p_telefono: telefono });
+const estaPausado = async (telefono: string) => {
+  const [chat, general] = await Promise.all([chatPausado(telefono), chatPausado(INTERRUPTOR_GENERAL)]);
+  return chat || general;
+};
+const activar = (telefono: string) => rpc('activar_chat', { p_telefono: telefono });
 const guardar = (telefono: string, rol: 'cliente' | 'agente', texto: string, wamid = '') =>
   rpc<boolean>('guardar_mensaje', { p_telefono: telefono, p_rol: rol, p_texto: texto, p_wamid: wamid });
 
@@ -168,16 +175,35 @@ async function enviarWhatsApp(phoneNumberId: string, a: string, texto: string) {
   if (!r.ok) console.error('Kapso envío falló', r.status, await r.text());
 }
 
-async function avisarMauxy(texto: string) {
-  const token = env('TELEGRAM_BOT_TOKEN');
-  const chats = (env('TELEGRAM_AVISOS_CHAT_IDS') || env('TELEGRAM_CHAT_ID')).split(',').map((c) => c.trim()).filter(Boolean);
+const chatsAvisos = () =>
+  (env('TELEGRAM_AVISOS_CHAT_IDS') || env('TELEGRAM_CHAT_ID')).split(',').map((c) => c.trim()).filter(Boolean);
+
+// Avisos: si existe el bot de control (TELEGRAM_CONTROL_TOKEN) se mandan por él, con botones
+// para reactivar o pausar el agente con ese cliente. Si no, por el bot de Telegram de siempre.
+async function avisarMauxy(texto: string, tel = '') {
+  const control = env('TELEGRAM_CONTROL_TOKEN');
+  const token = control || env('TELEGRAM_BOT_TOKEN');
+  const chats = chatsAvisos();
   if (!token || chats.length === 0) { console.error('Sin Telegram configurado para avisos'); return; }
-  for (const chat_id of chats) {
-    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+  const botones = control && tel ? {
+    reply_markup: { inline_keyboard: [[
+      { text: '✅ Ya lo atendí, reactivar bot', callback_data: `activar:${tel}` },
+      { text: '⏸️ Pausar 24 h', callback_data: `pausa:${tel}` },
+    ]] },
+  } : {};
+  const enviar = (tk: string, chat_id: string, extra: Record<string, unknown>) =>
+    fetch(`https://api.telegram.org/bot${tk}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id, text: texto }),
+      body: JSON.stringify({ chat_id, text: texto, ...extra }),
     });
-    if (!r.ok) console.error('Telegram falló', r.status);
+  for (const chat_id of chats) {
+    let r = await enviar(token, chat_id, botones);
+    // Si esa persona no ha abierto el bot de control, el aviso sale por el bot de siempre (sin botones).
+    if (!r.ok && control && env('TELEGRAM_BOT_TOKEN')) {
+      console.error('Bot de control no pudo avisar a', chat_id, r.status, '→ se usa el bot de siempre');
+      r = await enviar(env('TELEGRAM_BOT_TOKEN'), chat_id, {});
+    }
+    if (!r.ok) console.error('Telegram falló', r.status, (await r.text()).slice(0, 200));
   }
 }
 
@@ -282,7 +308,7 @@ async function escalar(phoneId: string, tel: string, t: Record<string, string>, 
   await enviarWhatsApp(phoneId, tel, respuesta);
   await guardar(tel, 'agente', respuesta);
   await pausar(tel, MINUTOS_PAUSA_ESCALADO, 'escalado');
-  await avisarMauxy(`🙋 Te necesitan en WhatsApp\nMotivo: ${motivo}\nCliente: +${tel}\nÚltimo mensaje: ${ultimo.slice(0, 300)}\n${linkChat(tel)}`);
+  await avisarMauxy(`🙋 Te necesitan en WhatsApp\nMotivo: ${motivo}\nCliente: +${tel}\nÚltimo mensaje: ${ultimo.slice(0, 300)}\n${linkChat(tel)}`, tel);
 }
 
 async function procesarRecibido(evento: any) {
@@ -315,7 +341,7 @@ async function procesarRecibido(evento: any) {
     await guardar(tel, 'agente', '[Se enviaron las formas de pago]');
     const numero = texto.toUpperCase().match(/INZ-\d+/)?.[0] ?? '(sin número)';
     if (normalizar(texto).includes('sistecr')) {
-      await avisarMauxy(`🧾 Pedido ${numero} con Sistecrédito\nCliente: +${tel}\n${linkChat(tel)}`);
+      await avisarMauxy(`🧾 Pedido ${numero} con Sistecrédito\nCliente: +${tel}\n${linkChat(tel)}`, tel);
     }
     return;
   }
@@ -326,7 +352,7 @@ async function procesarRecibido(evento: any) {
     await enviarWhatsApp(phoneId, tel, respuesta);
     await guardar(tel, 'agente', respuesta);
     await pausar(tel, MINUTOS_PAUSA_ESCALADO, 'escalado');
-    await avisarMauxy(`💰 Posible comprobante de pago (${tipo === 'image' ? 'foto' : 'archivo'})\nCliente: +${tel}\nRevísalo en WhatsApp antes de confirmar.\n${linkChat(tel)}`);
+    await avisarMauxy(`💰 Posible comprobante de pago (${tipo === 'image' ? 'foto' : 'archivo'})\nCliente: +${tel}\nRevísalo en WhatsApp antes de confirmar.\n${linkChat(tel)}`, tel);
     return;
   }
 
@@ -375,7 +401,7 @@ async function procesarRecibido(evento: any) {
     await enviarWhatsApp(phoneId, tel, final);
     await guardar(tel, 'agente', final);
     await pausar(tel, MINUTOS_PAUSA_ESCALADO, 'escalado');
-    await avisarMauxy(`🙋 Te necesitan en WhatsApp\nMotivo: ${marca[1].trim() || 'caso para ti'}\nCliente: +${tel}\nÚltimo mensaje: ${texto.slice(0, 300)}\n${linkChat(tel)}`);
+    await avisarMauxy(`🙋 Te necesitan en WhatsApp\nMotivo: ${marca[1].trim() || 'caso para ti'}\nCliente: +${tel}\nÚltimo mensaje: ${texto.slice(0, 300)}\n${linkChat(tel)}`, tel);
     return;
   }
   await enviarWhatsApp(phoneId, tel, limpio);
@@ -406,6 +432,152 @@ async function revisarAudios() {
   }
 }
 
+// ---------------------------------------------------------------------
+// Bot de control en Telegram ("Inizitech Control")
+//   Botones en los avisos + comandos /activar, /pausa, /apagar, /encender, /estado.
+//   Solo obedece a los chats de TELEGRAM_AVISOS_CHAT_IDS (Mauxy y Mayi).
+// ---------------------------------------------------------------------
+const URL_FUNCION = 'https://wzodisidcsvbsbdyzkty.supabase.co/functions/v1/whatsapp-agente';
+
+// Secreto que Telegram manda en cada aviso al webhook. Se deriva de BOT_SECRETO (no es otra clave).
+async function secretoTelegram() {
+  const clave = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(env('BOT_SECRETO')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+  );
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', clave, new TextEncoder().encode('telegram-control')));
+  return Array.from(mac).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function tg(metodo: string, datos: Record<string, unknown>) {
+  const r = await fetch(`https://api.telegram.org/bot${env('TELEGRAM_CONTROL_TOKEN')}/${metodo}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) console.error(`Telegram ${metodo} falló`, r.status, JSON.stringify(j).slice(0, 200));
+  return j;
+}
+
+// "320 629 9941", "+57 320…", "573206299941" → "573206299941"
+function telefonoDe(s: string) {
+  let d = soloDigitos(s);
+  if (d.length === 10 && d.startsWith('3')) d = '57' + d;
+  return /^[0-9]{11,15}$/.test(d) ? d : '';
+}
+
+const horaCorta = (iso: string) => new Date(iso).toLocaleString('es-CO', {
+  timeZone: 'America/Bogota', weekday: 'short', hour: 'numeric', minute: '2-digit',
+});
+
+const AYUDA_CONTROL = [
+  'Control del agente de WhatsApp de Inizitech:',
+  '',
+  '/activar 3201234567 → el bot vuelve a atender a ese cliente',
+  '/pausa 3201234567 → el bot se calla 24 h con ese cliente',
+  '/pausa 3201234567 3 → se calla 3 horas',
+  '/estado → quién está en pausa',
+  '/apagar → el bot deja de atender a TODOS (tú atiendes)',
+  '/encender → el bot vuelve a atender a todos',
+  '',
+  'En cada aviso también tienes botones para reactivar o pausar.',
+].join('\n');
+
+async function ejecutarControl(accion: string, arg: string, horas = 24): Promise<string> {
+  if (accion === 'apagar') {
+    await pausar(INTERRUPTOR_GENERAL, 43200, 'telegram');
+    return '⛔ Agente APAGADO: no le responde a ningún cliente. Atiendes tú desde el celular.\nPara volver: /encender';
+  }
+  if (accion === 'encender') {
+    await activar(INTERRUPTOR_GENERAL);
+    return '✅ Agente ENCENDIDO: vuelve a atender a todos los clientes.';
+  }
+  if (accion === 'estado') {
+    const filas = await rpc<{ telefono: string; pausado_hasta: string; motivo: string }[]>('listar_pausas', {});
+    const general = filas.find((f) => f.telefono === INTERRUPTOR_GENERAL);
+    const chats = filas.filter((f) => f.telefono !== INTERRUPTOR_GENERAL);
+    const lineas = [general ? '⛔ Agente APAGADO para todos (/encender para prenderlo)' : '✅ Agente encendido'];
+    if (chats.length === 0) lineas.push('Ningún cliente en pausa.');
+    else {
+      lineas.push('', 'Clientes en pausa:');
+      for (const f of chats) lineas.push(`+${f.telefono} hasta ${horaCorta(f.pausado_hasta)} (${f.motivo})`);
+    }
+    return lineas.join('\n');
+  }
+  const tel = telefonoDe(arg);
+  if (!tel) return 'No entendí el número. Ejemplo: /activar 3201234567';
+  if (accion === 'activar') {
+    await activar(tel);
+    return `✅ Bot reactivado con +${tel}. Desde ya le vuelve a responder.`;
+  }
+  if (accion === 'pausa') {
+    const h = Math.min(Math.max(horas, 1), 720);
+    await pausar(tel, h * 60, 'telegram');
+    return `⏸️ Bot en pausa con +${tel} por ${h} h. Atiendes tú.\nPara reactivarlo: /activar ${tel}`;
+  }
+  return AYUDA_CONTROL;
+}
+
+async function procesarTelegram(update: any) {
+  const permitidos = chatsAvisos();
+  // Botones de los avisos
+  const cb = update?.callback_query;
+  if (cb) {
+    const chatId = String(cb.message?.chat?.id ?? cb.from?.id ?? '');
+    if (!permitidos.includes(chatId)) {
+      await tg('answerCallbackQuery', { callback_query_id: cb.id, text: 'No autorizado' });
+      return;
+    }
+    const [accion, tel] = String(cb.data ?? '').split(':');
+    const respuesta = await ejecutarControl(accion, tel ?? '');
+    await tg('answerCallbackQuery', { callback_query_id: cb.id, text: respuesta.split('\n')[0].slice(0, 180) });
+    await tg('sendMessage', { chat_id: chatId, text: respuesta });
+    return;
+  }
+  // Comandos escritos
+  const m = update?.message;
+  if (!m?.text) return;
+  const chatId = String(m.chat?.id ?? '');
+  if (!permitidos.includes(chatId)) {
+    await tg('sendMessage', { chat_id: chatId, text: `No estás autorizado para controlar este bot. Tu chat id es ${chatId}.` });
+    return;
+  }
+  const [cmdBruto, ...args] = m.text.trim().split(/\s+/);
+  const cmd = cmdBruto.toLowerCase().replace(/^\//, '').split('@')[0];
+  if (cmd === 'start' || cmd === 'ayuda' || cmd === 'help') {
+    await tg('sendMessage', { chat_id: chatId, text: AYUDA_CONTROL });
+    return;
+  }
+  // El número puede venir con espacios: "/pausa 320 629 9941 3" → número = todo menos las horas.
+  let horas = 24;
+  let numero = args.join(' ');
+  if (cmd === 'pausa' && args.length > 1 && /^\d{1,3}$/.test(args[args.length - 1])) {
+    horas = Number(args[args.length - 1]);
+    numero = args.slice(0, -1).join(' ');
+  }
+  const conocidos = ['activar', 'pausa', 'pausar', 'apagar', 'encender', 'estado'];
+  const accion = cmd === 'pausar' ? 'pausa' : cmd;
+  const texto = conocidos.includes(cmd) ? await ejecutarControl(accion, numero, horas) : AYUDA_CONTROL;
+  await tg('sendMessage', { chat_id: chatId, text: texto });
+}
+
+// Conecta el bot de control con esta función (se corre una vez, con la tarea 'configurar-telegram').
+async function configurarTelegram() {
+  if (!env('TELEGRAM_CONTROL_TOKEN')) return { ok: false, error: 'Falta TELEGRAM_CONTROL_TOKEN' };
+  const webhook = await tg('setWebhook', {
+    url: URL_FUNCION, secret_token: await secretoTelegram(),
+    allowed_updates: ['message', 'callback_query'], drop_pending_updates: true,
+  });
+  await tg('setMyCommands', { commands: [
+    { command: 'estado', description: 'Quién está en pausa' },
+    { command: 'activar', description: 'Reactivar el bot con un cliente' },
+    { command: 'pausa', description: 'Pausar el bot con un cliente' },
+    { command: 'apagar', description: 'Apagar el bot para todos' },
+    { command: 'encender', description: 'Encender el bot para todos' },
+    { command: 'ayuda', description: 'Cómo usar este bot' },
+  ] });
+  const yo = await tg('getMe', {});
+  return { ok: !!webhook?.ok, webhook: webhook?.description ?? webhook, bot: yo?.result?.username };
+}
+
 async function procesar(nombreEvento: string, cuerpo: any) {
   const eventos = cuerpo?.batch === true && Array.isArray(cuerpo.data) ? cuerpo.data : [cuerpo];
   for (const e of eventos) {
@@ -426,8 +598,22 @@ Deno.serve(async (req) => {
     if (!igualSeguro(req.headers.get('X-Bot-Secreto') ?? '', env('BOT_SECRETO'))) {
       return new Response('no autorizado', { status: 401 });
     }
+    if (tarea === 'configurar-telegram') {
+      return new Response(JSON.stringify(await configurarTelegram()), { headers: { 'Content-Type': 'application/json' } });
+    }
     // @ts-ignore EdgeRuntime existe en Supabase Edge Functions
     if (tarea === 'revisar-audios') EdgeRuntime.waitUntil(revisarAudios().catch((e) => console.error('revisarAudios:', String(e))));
+    return new Response('ok');
+  }
+  // Mensajes y botones del bot de control de Telegram (verificados con su secreto).
+  const secretoTg = req.headers.get('X-Telegram-Bot-Api-Secret-Token');
+  if (secretoTg !== null) {
+    if (!env('TELEGRAM_CONTROL_TOKEN') || !igualSeguro(secretoTg, await secretoTelegram())) {
+      return new Response('no autorizado', { status: 401 });
+    }
+    const update = await req.json().catch(() => null);
+    // @ts-ignore EdgeRuntime existe en Supabase Edge Functions
+    EdgeRuntime.waitUntil(procesarTelegram(update).catch((e) => console.error('procesarTelegram:', String(e))));
     return new Response('ok');
   }
   const crudo = await req.text();
