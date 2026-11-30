@@ -39,5 +39,5 @@ Agente de IA que responde los mensajes de WhatsApp de Inizitech: precios, domici
 
 ## Habilidades de Claude
 
-- `agente-ventas-inizitech` (la habilidad de este agente, con su estado y plan): en `habilidades/` de este repo.
-- Las reutilizables (`agente-whatsapp-negocios`, `automatizaciones-n8n` y otras): en [`mauxysalcedo/claude-skills`](https://github.com/mauxysalcedo/claude-skills).
+- En `habilidades/` de este repo: `agente-ventas-inizitech` (este agente, con su estado y plan) y `agente-whatsapp-negocios` (el método para montarlo en otro negocio).
+- Las demás (`automatizaciones-n8n` y otras): en [`mauxysalcedo/claude-skills`](https://github.com/mauxysalcedo/claude-skills).
