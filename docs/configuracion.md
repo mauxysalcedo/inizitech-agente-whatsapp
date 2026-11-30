@@ -26,3 +26,14 @@ Aquí solo van identificadores públicos o no sensibles. Tokens, claves y contra
 | --- | --- |
 | Proyecto | inizitech Project (wzodisidcsvbsbdyzkty) |
 | URL | https://wzodisidcsvbsbdyzkty.supabase.co |
+
+## Número real (304) vía Kapso — conectado el 30/11/2026 con coexistencia
+
+| Dato | Valor |
+| --- | --- |
+| Cuenta de Kapso | mauxysalcedo@gmail.com (proyecto "Default project") |
+| Portfolio comercial | Inizi case (277850168455307) |
+| Cuenta de WhatsApp Business (WABA) | 2254067425359176 |
+| Phone Number ID del 304 | 1313146718540366 |
+| Método de pago en Meta | NO agregado (a propósito): el agente solo responde conversaciones que inicia el cliente |
+| Función del agente | https://wzodisidcsvbsbdyzkty.supabase.co/functions/v1/whatsapp-agente |
