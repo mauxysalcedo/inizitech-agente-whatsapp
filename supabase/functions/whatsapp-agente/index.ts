@@ -31,6 +31,9 @@ const env = (k: string) => Deno.env.get(k) ?? '';
 
 const MINUTOS_PAUSA_MAUXY = 30;      // si Mauxy escribe desde el celular
 const MINUTOS_PAUSA_ESCALADO = 120;  // después de pasarle el chat a Mauxy
+const MINUTOS_AUDIO_SIN_TEXTO = 5;   // si manda audio y no escribe en este tiempo, pasa a Mauxy
+// Phone Number ID del 304 en Kapso (no es secreto). Se usa en las tareas programadas.
+const PHONE_ID_304 = '1313146718540366';
 const TIMEOUT_GEMINI_MS = 25000;
 const ESPERA_MENSAJES_MS = 5000;     // espera por si el cliente manda varios mensajes seguidos
 
@@ -59,11 +62,35 @@ function horaColombia() {
   return { enHorario: minutos >= abre && minutos < cierra, texto };
 }
 
-// Tapa teléfonos, correos y números largos (cédulas, cuentas) antes de mandar texto a Gemini.
+// Tapa teléfonos, correos, números largos (cédulas, cuentas) y direcciones antes de mandar
+// texto a Gemini. Solo afecta lo que sale hacia Google: la memoria del bot guarda el original.
+// El municipio NO se tapa (el agente lo necesita para cotizar el domicilio).
+const VIA = String.raw`(?:calle|cll?|carrera|cra|kra?|cr|diagonal|dg|transversal|tv|avenida|av|autopista|circular|manzana|mza?|lote|casa|apto|apartamento|torre|bloque)`;
+const DIRECCION = [
+  // "calle 5 #10-20", "Cra. 3 No 4-15", "mz 2 casa 5", "apto 301"…  (vía + número hasta la coma o el punto)
+  new RegExp(String.raw`\b${VIA}\b\.?\s*(?:n[°ºo]\.?\s*)?\d+[^,.;\n?!]*`, 'gi'),
+  // "#10-20" suelto
+  /#\s*\d+\s*[a-z]?\s*[-–]\s*\d+/gi,
+  // "barrio Las Flores" (hasta 3 palabras)
+  /\bbarrio\s+(?:[A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+\s?){1,3}/gi,
+  // "mi dirección es …" / "dirección: …"
+  /\b(?:mi\s+)?direcci[oó]n\s*(?:es|:)\s*[^,.;\n?!]+/gi,
+];
 function taparDatosPersonales(s: string) {
-  return s
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[correo]')
-    .replace(/(\+?\d[\d\s().-]{6,}\d)/g, '[número]');
+  let r = s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[correo]');
+  for (const re of DIRECCION) r = r.replace(re, '[dirección] ');
+  return r
+    .replace(/(\+?\d[\d\s().-]{6,}\d)/g, '[número]')
+    .replace(/(\[dirección\]\s*)+/g, '[dirección] ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function igualSeguro(a: string, b: string) {
+  if (!a || !b || a.length !== b.length) return false;
+  let dif = 0;
+  for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return dif === 0;
 }
 
 async function verificarFirma(cuerpo: string, firma: string | null) {
@@ -363,6 +390,22 @@ async function procesarEnviado(evento: any) {
   if (tel) await pausar(tel, MINUTOS_PAUSA_MAUXY, 'mauxy_escribio');
 }
 
+// Tarea programada (pg_cron, cada minuto): audios sin texto después de unos minutos → pasan a Mauxy.
+async function revisarAudios() {
+  const pendientes = await rpc<{ telefono: string }[]>('audios_pendientes', { p_minutos: MINUTOS_AUDIO_SIN_TEXTO });
+  if (pendientes.length === 0) return;
+  const t = await textos();
+  for (const { telefono } of pendientes) {
+    try {
+      if (await estaPausado(telefono)) continue;
+      await escalar(env('KAPSO_PHONE_NUMBER_ID') || PHONE_ID_304, telefono, t,
+        `🎤 Mandó un audio y no escribió en ${MINUTOS_AUDIO_SIN_TEXTO} min`, '[audio]');
+    } catch (e) {
+      console.error('Error con audio pendiente:', String(e));
+    }
+  }
+}
+
 async function procesar(nombreEvento: string, cuerpo: any) {
   const eventos = cuerpo?.batch === true && Array.isArray(cuerpo.data) ? cuerpo.data : [cuerpo];
   for (const e of eventos) {
@@ -377,6 +420,16 @@ async function procesar(nombreEvento: string, cuerpo: any) {
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('ok');
+  // Tareas programadas desde la base (pg_cron), protegidas con el secreto del bot.
+  const tarea = req.headers.get('X-Bot-Tarea');
+  if (tarea) {
+    if (!igualSeguro(req.headers.get('X-Bot-Secreto') ?? '', env('BOT_SECRETO'))) {
+      return new Response('no autorizado', { status: 401 });
+    }
+    // @ts-ignore EdgeRuntime existe en Supabase Edge Functions
+    if (tarea === 'revisar-audios') EdgeRuntime.waitUntil(revisarAudios().catch((e) => console.error('revisarAudios:', String(e))));
+    return new Response('ok');
+  }
   const crudo = await req.text();
   if (!(await verificarFirma(crudo, req.headers.get('X-Webhook-Signature')))) {
     return new Response('no autorizado', { status: 401 });

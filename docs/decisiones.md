@@ -58,6 +58,10 @@
 - Pruebas reales desde el 320 y el número de Maira: todas pasaron (precios, domicilio, zona sin cobertura, tiempos, pagos, llave, pedido INZ, comprobante, audio/sticker, originalidad, garantía, descuento, avisos de Telegram, silencio al escribir desde el celular).
 - `NUMEROS_PRUEBA` borrado: desde el 30/11/2026 ~9:00 a. m. el agente atiende a todos.
 - Para volver a modo prueba: crear el secreto `NUMEROS_PRUEBA=573206299941` en Supabase → Edge Functions → Secrets.
+- Orden de modelos: `gemini-3.5-flash-lite,gemini-3.8-flash,gemini-3.1-flash-lite` (el 3.8 estaba saturado; los tres gratis).
+- Direcciones tapadas antes de ir a Gemini (calle, carrera, mz, casa, apto, #10-20, barrio, "mi dirección es…"). Los nombres NO se tapan (decisión de Mauxy). El municipio no se tapa. La memoria del bot guarda el original 24 h.
+- Audio sin texto: si el cliente manda un audio y en 5 min no escribe nada, el chat pasa a Mauxy (aviso 🎤 por Telegram). Lo revisa pg_cron cada minuto (`revisar-audios-whatsapp`, ver `supabase/005_audios_sin_respuesta.sql`).
+- Pendiente (después de diciembre): Gemini pago con los créditos de Google AI Pro (la suscripción sola no sirve para la API; hace falta un proyecto de Cloud con facturación).
 
 ## 29/11/2026 — Hoja de ruta
 
