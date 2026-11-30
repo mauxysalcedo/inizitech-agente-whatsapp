@@ -326,7 +326,11 @@ async function procesarRecibido(evento: any) {
 
   // Guardar primero: si el aviso llega repetido (mismo wamid), no se responde dos veces.
   const resumen = tipo === 'text' ? texto : `[${tipo}]`;
-  const guardado = /quiero confirmar mi pedido/i.test(texto) ? '[Cliente confirmó un pedido]' : (resumen || '[mensaje]');
+  // Pedido de la página: la frase puede venir con algo antes ("Hola, quiero confirmar…").
+  const confirmaPedido = tipo === 'text' && normalizar(texto).includes('quiero confirmar mi pedido');
+  // Mensaje con número de pedido (INZ-1023) pero sin la frase: ej. "ya hice el pedido INZ-1023".
+  const numeroPedido = tipo === 'text' ? (texto.toUpperCase().match(/\bINZ-?\d{3,}\b/)?.[0] ?? '') : '';
+  const guardado = confirmaPedido ? '[Cliente confirmó un pedido]' : (resumen || '[mensaje]');
   const nuevo = await guardar(tel, 'cliente', guardado, String(msg.id ?? ''));
   if (!nuevo) return;
 
@@ -335,11 +339,18 @@ async function procesarRecibido(evento: any) {
   const t = await textos();
   const { enHorario } = horaColombia();
 
-  // 1) Pedido desde la página
-  if (tipo === 'text' && normalizar(texto).startsWith('quiero confirmar mi pedido')) {
+  // 1) Pedido desde la página: manda la llave y las formas de pago.
+  // Si solo trae el número INZ, la manda solo si no se mandó en las últimas 24 h
+  // (así "¿dónde va mi pedido INZ-1023?" no repite la llave: eso lo responde la IA o tú).
+  let mandarPago = confirmaPedido;
+  if (!mandarPago && numeroPedido) {
+    const previos = await rpc<{ rol: string; texto: string }[]>('leer_memoria', { p_telefono: tel });
+    mandarPago = !previos.some((m) => m.texto === '[Se enviaron las formas de pago]');
+  }
+  if (mandarPago) {
     await enviarWhatsApp(phoneId, tel, t.mensaje_formas_pago);
     await guardar(tel, 'agente', '[Se enviaron las formas de pago]');
-    const numero = texto.toUpperCase().match(/INZ-\d+/)?.[0] ?? '(sin número)';
+    const numero = numeroPedido || '(sin número)';
     if (normalizar(texto).includes('sistecr')) {
       await avisarMauxy(`🧾 Pedido ${numero} con Sistecrédito\nCliente: +${tel}\n${linkChat(tel)}`, tel);
     }

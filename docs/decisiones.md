@@ -71,3 +71,8 @@
 1. **Ahora:** terminar Kapso + Supabase (agente `whatsapp-agente` ya desplegado).
 2. **Siguiente:** Kapso + n8n en **Hostinger VPS** (plan KVM 1, ~25.000 COP/mes en promoción, pago por adelantado; verificar el total y la renovación antes de comprar).
    Idea de negocio: replicar este modelo para otros negocios y cobrarles sobre eso.
+
+### 30/11, 12:20 — Pedidos que no empiezan con la frase exacta
+- Una clienta confirmó un pedido desde la página y el bot no mandó la llave: el mensaje traía "Quiero confirmar mi pedido" pero no al principio, y la regla exigía que empezara así.
+- Ahora el bot manda la llave y las formas de pago si el mensaje **contiene** la frase, en cualquier parte. Si solo trae el número (INZ-1023) sin la frase, la manda solo si no se mandó en las últimas 24 h, para no repetirla cuando preguntan "¿dónde va mi pedido?".
+- Al desplegar hubo unos 2 minutos de caída (12:17–12:19) por un error al subir el código; Kapso reintentó los mensajes y llegaron.
