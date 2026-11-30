@@ -1,5 +1,7 @@
 # Prompt para continuar en una sesión nueva
 
+> **Desactualizado (30/11/2026):** los pasos 1 a 4 de abajo ya se hicieron en otra sesión y el agente está en vivo en el 304. El estado real está en `docs/decisiones.md` (sección "Lanzamiento del agente en el 304"). Queda solo el paso 5 (enero).
+
 Usa la skill agente-ventas-inizitech. Continuamos el agente de WhatsApp de Inizitech. Trabaja en el repo GitHub mauxysalcedo/inizitech-agente-whatsapp (privado): lee primero README.md, docs/decisiones.md, docs/configuracion.md y supabase/functions/whatsapp-agente/index.ts.
 
 ESTADO (30/11/2026):
