@@ -45,6 +45,20 @@
 - La pausa es automática: cuando Mauxy responde desde el celular, Kapso avisa y el agente se calla 30 min (no hace falta tocar `telegram-webhook`).
 - n8n queda para más adelante (cuando haya servidor: Oracle con otra tarjeta, servidor pago o n8n Cloud).
 
+## 30/11/2026 — Lanzamiento del agente en el 304
+
+- Secretos de la Edge Function cargados (valores solo en Supabase): KAPSO_API_KEY, KAPSO_WEBHOOK_SECRET, GEMINI_API_KEY, BOT_SECRETO, TELEGRAM_AVISOS_CHAT_IDS, GEMINI_MODELOS, KAPSO_GRAPH_VERSION.
+- Avisos por Telegram: a Mauxy y a Mayi.
+- Modelos: `gemini-3.8-flash` y de respaldo `gemini-3.5-flash-lite` (los dos gratis en AI Studio). El 30/11 el 3.8 respondía 503 (saturado) casi siempre; atendió el respaldo.
+- Kapso API: versión `v24.0` (la que usa su documentación actual).
+- **Saludo automático y mensaje de ausencia de WhatsApp Business: APAGADOS.** Salen desde la app del celular, el agente los veía como "Mauxy escribió" y se callaba 30 min con cada cliente nuevo. Además el cliente recibía dos saludos.
+- Link de pedidos: solo una vez por conversación (24 h). Se repite solo si el cliente lo pide o dice que va a comprar ("me los llevo", "quiero pedir"…).
+- Mensajes seguidos: el agente espera 5 s y responde todo junto; si llega otro mensaje mientras Gemini piensa, descarta la respuesta vieja.
+- Prompt: cuando preguntan cómo o a dónde pagar, el agente da siempre la llave completa.
+- Pruebas reales desde el 320 y el número de Maira: todas pasaron (precios, domicilio, zona sin cobertura, tiempos, pagos, llave, pedido INZ, comprobante, audio/sticker, originalidad, garantía, descuento, avisos de Telegram, silencio al escribir desde el celular).
+- `NUMEROS_PRUEBA` borrado: desde el 30/11/2026 ~9:00 a. m. el agente atiende a todos.
+- Para volver a modo prueba: crear el secreto `NUMEROS_PRUEBA=573206299941` en Supabase → Edge Functions → Secrets.
+
 ## 29/11/2026 — Hoja de ruta
 
 1. **Ahora:** terminar Kapso + Supabase (agente `whatsapp-agente` ya desplegado).

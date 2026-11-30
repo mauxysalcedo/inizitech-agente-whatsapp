@@ -32,6 +32,7 @@ const env = (k: string) => Deno.env.get(k) ?? '';
 const MINUTOS_PAUSA_MAUXY = 30;      // si Mauxy escribe desde el celular
 const MINUTOS_PAUSA_ESCALADO = 120;  // después de pasarle el chat a Mauxy
 const TIMEOUT_GEMINI_MS = 25000;
+const ESPERA_MENSAJES_MS = 5000;     // espera por si el cliente manda varios mensajes seguidos
 
 // ---------------------------------------------------------------------
 // Utilidades
@@ -110,6 +111,23 @@ const estaPausado = (telefono: string) => rpc<boolean>('chat_pausado', { p_telef
 const guardar = (telefono: string, rol: 'cliente' | 'agente', texto: string, wamid = '') =>
   rpc<boolean>('guardar_mensaje', { p_telefono: telefono, p_rol: rol, p_texto: texto, p_wamid: wamid });
 
+type Msg = { rol: string; texto: string };
+
+// ¿Cambió la memoria desde que se leyó? (llegó otro mensaje del cliente o alguien ya respondió)
+async function llegoOtroMensaje(telefono: string, antes: Msg[]) {
+  const ahora = await rpc<Msg[]>('leer_memoria', { p_telefono: telefono });
+  const a = antes[antes.length - 1];
+  const b = ahora[ahora.length - 1];
+  if (!a || !b) return false;
+  return b.rol !== a.rol || b.texto !== a.texto || contarPendientes(ahora) !== contarPendientes(antes);
+}
+
+function contarPendientes(h: { rol: string }[]) {
+  let n = 0;
+  for (let i = h.length - 1; i >= 0 && h[i].rol === 'cliente'; i--) n++;
+  return n;
+}
+
 // ---------------------------------------------------------------------
 // Kapso y Telegram
 // ---------------------------------------------------------------------
@@ -137,6 +155,33 @@ async function avisarMauxy(texto: string) {
 }
 
 const linkChat = (tel: string) => `https://wa.me/${tel}`;
+
+// ---------------------------------------------------------------------
+// Link de pedidos: solo una vez por conversación
+// ---------------------------------------------------------------------
+const DOMINIO_PEDIDOS = 'inizitech.netlify.app';
+// El cliente pide el link de nuevo o dice que ya va a comprar (texto normalizado: minúsculas, sin tildes).
+const PIDE_LINK = new RegExp([
+  String.raw`\b(link|enlace|pagina|web|catalogo)\b`,
+  String.raw`donde (pido|compro|hago)`,
+  String.raw`como (pido|compro|hago (el )?pedido)`,
+  String.raw`(hacer|montar) (el |mi )?pedido`,
+  String.raw`quiero (comprar|pedir|ordenar|llevar)`,
+  String.raw`voy a (comprar|pedir|ordenar|llevar)`,
+  String.raw`\b(lo|la|los|las) (quiero|compro|pido|llevo)\b`,
+  String.raw`me (lo|la|los|las) (llevo|compro)`,
+].join('|'));
+const AVISO_LINK_YA_ENVIADO =
+  '\n\nIMPORTANTE: en esta conversación YA le enviaste el link de pedidos. NO lo vuelvas a enviar ni lo menciones; solo responde la pregunta.';
+
+const contieneLink = (s: string, link: string) => (!!link && s.includes(link)) || s.includes(DOMINIO_PEDIDOS);
+
+// Quita las líneas que traen el link. Si la respuesta quedaría vacía, solo quita la URL.
+function quitarLink(s: string, link: string) {
+  const sinLineas = s.split('\n').filter((l) => !contieneLink(l, link)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (sinLineas) return sinLineas;
+  return s.split(link || DOMINIO_PEDIDOS).join('').replace(/https?:\/\/\S*inizitech\.netlify\.app\S*/g, '').trim();
+}
 
 // ---------------------------------------------------------------------
 // Gemini
@@ -228,7 +273,8 @@ async function procesarRecibido(evento: any) {
 
   // Guardar primero: si el aviso llega repetido (mismo wamid), no se responde dos veces.
   const resumen = tipo === 'text' ? texto : `[${tipo}]`;
-  const nuevo = await guardar(tel, 'cliente', /quiero confirmar mi pedido/i.test(texto) ? '[Cliente confirmó un pedido]' : (resumen || '[mensaje]'), String(msg.id ?? ''));
+  const guardado = /quiero confirmar mi pedido/i.test(texto) ? '[Cliente confirmó un pedido]' : (resumen || '[mensaje]');
+  const nuevo = await guardar(tel, 'cliente', guardado, String(msg.id ?? ''));
   if (!nuevo) return;
 
   if (await estaPausado(tel)) return; // Mauxy está atendiendo
@@ -264,16 +310,38 @@ async function procesarRecibido(evento: any) {
     return;
   }
 
-  // 4) Todo lo demás: Gemini
+  // 4) Todo lo demás: Gemini.
+  // Espera unos segundos: si el cliente manda varios mensajes seguidos, solo responde
+  // el último aviso, con todos los mensajes juntos (evita respuestas dobles).
+  await new Promise((r) => setTimeout(r, ESPERA_MENSAJES_MS));
   const historial = await rpc<{ rol: string; texto: string }[]>('leer_memoria', { p_telefono: tel });
-  const sistema = await armarPrompt(t);
+  const ultimoMsg = historial[historial.length - 1];
+  // (guardar_mensaje corta a 4000 caracteres; por eso el caso de textos muy largos)
+  const esElMismo = !!ultimoMsg && (ultimoMsg.texto === guardado ||
+    (ultimoMsg.texto.length >= 3900 && guardado.startsWith(ultimoMsg.texto)));
+  if (!ultimoMsg || ultimoMsg.rol !== 'cliente' || !esElMismo) return; // llegó otro más nuevo o ya se respondió
+  if (await estaPausado(tel)) return;
+  // El link de pedidos va solo una vez por conversación (revisa las 24 h completas, no solo 10 mensajes).
+  const yaMandoLink = historial.some((m) => m.rol === 'agente' && contieneLink(m.texto, t.link_pedidos)) ||
+    await rpc<boolean>('link_enviado', { p_telefono: tel }).catch(() => false);
+  // Mensajes del cliente que aún no tienen respuesta (pueden ser varios seguidos).
+  const pendientes: string[] = [];
+  for (let i = historial.length - 1; i >= 0 && historial[i].rol === 'cliente'; i--) pendientes.unshift(historial[i].texto);
+  const pideLink = PIDE_LINK.test(normalizar(pendientes.join(' ')));
+  let sistema = await armarPrompt(t);
+  if (yaMandoLink && !pideLink) sistema += AVISO_LINK_YA_ENVIADO;
   const respuesta = await preguntarGemini(sistema, historial);
+  // Si mientras Gemini pensaba llegó otro mensaje del cliente, esta respuesta ya quedó vieja:
+  // la descarta y responde el aviso más nuevo, con todo junto (evita respuestas dobles).
+  // Y si Mauxy tomó el chat mientras tanto, tampoco responde.
+  if (await llegoOtroMensaje(tel, historial) || await estaPausado(tel)) return;
   if (!respuesta) {
     await escalar(phoneId, tel, t, 'La IA no respondió (Gemini saturado o caído)', texto);
     return;
   }
   const marca = respuesta.match(/\[ESCALAR:\s*([^\]]*)\]/i);
-  const limpio = respuesta.replace(/\[ESCALAR:[^\]]*\]/gi, '').trim();
+  let limpio = respuesta.replace(/\[ESCALAR:[^\]]*\]/gi, '').trim();
+  if (yaMandoLink && !pideLink) limpio = quitarLink(limpio, t.link_pedidos) || limpio;
   if (marca) {
     const { enHorario: h } = horaColombia();
     const final = h ? limpio : (limpio.replace(t.texto_escalar, '').trim() || t.texto_escalar_fuera_horario);

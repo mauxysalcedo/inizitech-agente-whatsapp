@@ -22,6 +22,8 @@ Agente de IA que responde los mensajes de WhatsApp de Inizitech: precios, domici
 
 ## Estado
 
+**30/11/2026: agente EN VIVO en el 304** (Supabase Edge Function `whatsapp-agente` + Kapso + Gemini). Detalle en `docs/decisiones.md`. Lo de abajo es el historial del plan original con n8n.
+
 - [x] Paso 3: clave de Gemini (guardada por Mauxy, fuera del repo)
 - [ ] Paso 2: cuenta de Oracle (registro hecho el 28/11, esperando correo de cuenta lista)
 - [x] Paso 4-PC (temporal): n8n 2.49.8 instalado en el PC de Mauxy (Node 24.22.3, `npm install -g n8n`). Se prende con `n8n` en PowerShell y se usa en `localhost:5678`. Para construir y probar mientras llega Oracle

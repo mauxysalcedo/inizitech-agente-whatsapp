@@ -31,7 +31,8 @@ Aquí solo van identificadores públicos o no sensibles. Tokens, claves y contra
 
 | Dato | Valor |
 | --- | --- |
-| Cuenta de Kapso | mauxysalcedo@gmail.com (proyecto "Default project") |
+| Cuenta de Kapso | mauxysalcedo@gmail.com (proyecto "inizitech agente") |
+| Webhook de Kapso | eventos whatsapp.message.received y whatsapp.message.sent → función del agente |
 | Portfolio comercial | Inizi case (277850168455307) |
 | Cuenta de WhatsApp Business (WABA) | 2254067425359176 |
 | Phone Number ID del 304 | 1313146718540366 |
