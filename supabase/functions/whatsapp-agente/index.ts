@@ -30,7 +30,7 @@ const ANON = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const env = (k: string) => Deno.env.get(k) ?? '';
 
 const MINUTOS_PAUSA_MAUXY = 30;      // si Mauxy escribe desde el celular
-const MINUTOS_PAUSA_ESCALADO = 120;  // después de pasarle el chat a Mauxy
+const MINUTOS_PAUSA_ESCALADO = 30;   // después de pasarle el chat a Mauxy (antes 2 h; Mauxy lo bajó a 30 min el 30/11)
 const MINUTOS_AUDIO_SIN_TEXTO = 5;   // si manda audio y no escribe en este tiempo, pasa a Mauxy
 // Phone Number ID del 304 en Kapso (no es secreto). Se usa en las tareas programadas.
 const PHONE_ID_304 = '1313146718540366';

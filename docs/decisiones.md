@@ -60,6 +60,7 @@
 - Para volver a modo prueba: crear el secreto `NUMEROS_PRUEBA=573206299941` en Supabase → Edge Functions → Secrets.
 - Orden de modelos: `gemini-3.5-flash-lite,gemini-3.8-flash,gemini-3.1-flash-lite` (el 3.8 estaba saturado; los tres gratis).
 - Direcciones tapadas antes de ir a Gemini (calle, carrera, mz, casa, apto, #10-20, barrio, "mi dirección es…"). Los nombres NO se tapan (decisión de Mauxy). El municipio no se tapa. La memoria del bot guarda el original 24 h.
+- Pausa al escalar bajada de 2 h a 30 min (decisión de Mauxy, 30/11).
 - Audio sin texto: si el cliente manda un audio y en 5 min no escribe nada, el chat pasa a Mauxy (aviso 🎤 por Telegram). Lo revisa pg_cron cada minuto (`revisar-audios-whatsapp`, ver `supabase/005_audios_sin_respuesta.sql`).
 - Pendiente (enero): Gemini pago con los créditos de Google AI Pro (10 USD/mes por el Google Developer Program). La suscripción sola no sirve para la API: hace falta reclamar los créditos, vincular un proyecto de Cloud con facturación, crear ahí una clave y pegarla en GEMINI_API_KEY (sin cambios de código). Si Google Cloud pide prepago, parar y decidir. Costo estimado con 3.5 Flash-Lite: menos de 1 USD/mes.
 - Bot de control de Telegram (/activar, /pausa, /apagar, /encender, /estado y botones en los avisos): código listo en la función y migración `006_control_telegram.sql`, pero NO activado (Mauxy no lo ve necesario por ahora). Para activarlo: crear bot en BotFather, secreto TELEGRAM_CONTROL_TOKEN y correr la tarea `configurar-telegram`.
