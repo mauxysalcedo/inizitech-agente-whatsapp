@@ -76,3 +76,10 @@
 - Una clienta confirmó un pedido desde la página y el bot no mandó la llave: el mensaje traía "Quiero confirmar mi pedido" pero no al principio, y la regla exigía que empezara así.
 - Ahora el bot manda la llave y las formas de pago si el mensaje **contiene** la frase, en cualquier parte. Si solo trae el número (INZ-1023) sin la frase, la manda solo si no se mandó en las últimas 24 h, para no repetirla cuando preguntan "¿dónde va mi pedido?".
 - Al desplegar hubo unos 2 minutos de caída (12:17–12:19) por un error al subir el código; Kapso reintentó los mensajes y llegaron.
+
+### 30/11, 12:30 — La llave también cuando preguntan cómo pagar
+- Mauxy pidió que el bot mande la llave y las formas de pago (mensaje fijo, no la IA) en los dos casos: cuando llega el pedido de la página y cuando el cliente pregunta por dónde pagar.
+- Frases que la activan siempre: "¿cuál es la llave?", "¿por dónde pago?", "¿a qué cuenta transfiero?", "medios de pago", "Bre-B"… (`PIDE_PAGO`).
+- "Ya hice el pedido" o un número INZ sin la frase (`YA_PIDIO`): solo si no se mandó en las últimas 24 h.
+- No la activan: "ya pagué", "ya te transferí", "¿dónde va mi pedido?", "¿aceptan Sistecrédito?" (esas las responde la IA o escalan).
+- Probado con 22 frases antes de desplegar (versión 20, sin caída).

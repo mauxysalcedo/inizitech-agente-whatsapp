@@ -224,6 +224,18 @@ const PIDE_LINK = new RegExp([
   String.raw`\b(lo|la|los|las) (quiero|compro|pido|llevo)\b`,
   String.raw`me (lo|la|los|las) (llevo|compro)`,
 ].join('|'));
+// El cliente pregunta cómo o dónde pagar (texto normalizado): se manda el mensaje fijo de pago.
+const PIDE_PAGO = new RegExp([
+  String.raw`\b(llave|bre-?b|medios? de pago|formas? de pago|metodos? de pago|datos (de|para) (pago|pagar|transferir|consignar)|numero de cuenta)\b`,
+  String.raw`(cual|cuales|dame|pasame|enviame|mandame|regalame|me das|me pasas|me envias|me mandas)\b.{0,25}\b(cuenta|nequi|daviplata|bancolombia)\b`,
+  String.raw`(como|donde|a donde|adonde|por donde|a que|a cual|por cual|en que|con que)\b.{0,20}\b(pago|pagar|pagaria|pagarles|pagarte|transfiero|transferir|transferencia|consigno|consignar|consignacion|deposito|depositar|envio la plata|mando la plata|envio el dinero|mando el dinero)\b`,
+].join('|'));
+// El cliente dice que ya hizo el pedido (sin la frase de la página).
+const YA_PIDIO = new RegExp([
+  String.raw`\bya (hice|realice|mande|envie|monte|tengo|registre|termine) (el |mi |un |la )?(pedido|orden|compra)\b`,
+  String.raw`\b(hice|realice|monte|registre) (el|mi|un|una) (pedido|orden|compra)\b`,
+  String.raw`\b(ya )?confirme (el |mi )?pedido\b`,
+].join('|'));
 const AVISO_LINK_YA_ENVIADO =
   '\n\nIMPORTANTE: en esta conversación YA le enviaste el link de pedidos. NO lo vuelvas a enviar ni lo menciones; solo responde la pregunta.';
 
@@ -339,11 +351,14 @@ async function procesarRecibido(evento: any) {
   const t = await textos();
   const { enHorario } = horaColombia();
 
-  // 1) Pedido desde la página: manda la llave y las formas de pago.
-  // Si solo trae el número INZ, la manda solo si no se mandó en las últimas 24 h
-  // (así "¿dónde va mi pedido INZ-1023?" no repite la llave: eso lo responde la IA o tú).
-  let mandarPago = confirmaPedido;
-  if (!mandarPago && numeroPedido) {
+  // 1) Manda la llave y las formas de pago (mensaje fijo) cuando:
+  //    - confirma un pedido de la página ("Quiero confirmar mi pedido…"), o
+  //    - pregunta cómo o dónde pagar ("¿cuál es la llave?", "¿por dónde pago?").
+  // Si solo dice que ya hizo el pedido o trae el número INZ, la manda solo si no se mandó
+  // en las últimas 24 h (así "¿dónde va mi pedido INZ-1023?" no repite la llave).
+  const tn = tipo === 'text' ? normalizar(texto) : '';
+  let mandarPago = confirmaPedido || PIDE_PAGO.test(tn);
+  if (!mandarPago && (numeroPedido || YA_PIDIO.test(tn))) {
     const previos = await rpc<{ rol: string; texto: string }[]>('leer_memoria', { p_telefono: tel });
     mandarPago = !previos.some((m) => m.texto === '[Se enviaron las formas de pago]');
   }
@@ -351,7 +366,7 @@ async function procesarRecibido(evento: any) {
     await enviarWhatsApp(phoneId, tel, t.mensaje_formas_pago);
     await guardar(tel, 'agente', '[Se enviaron las formas de pago]');
     const numero = numeroPedido || '(sin número)';
-    if (normalizar(texto).includes('sistecr')) {
+    if ((confirmaPedido || numeroPedido) && tn.includes('sistecr')) {
       await avisarMauxy(`🧾 Pedido ${numero} con Sistecrédito\nCliente: +${tel}\n${linkChat(tel)}`, tel);
     }
     return;
