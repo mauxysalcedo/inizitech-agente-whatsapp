@@ -1,0 +1,21 @@
+-- 007 (05/12/2026): el agente responde promociones y descuentos en vez de escalarlos.
+-- 1) Texto editable 'promociones' (Mauxy lo cambia cuando publica una promo en Instagram).
+insert into public.bot_textos (clave, valor, descripcion) values
+($t$promociones$t$, $t$$t$,
+ $t$Promociones vigentes que el agente puede ofrecer (las de Instagram). Escribe producto, precio y hasta cuándo. Ej: "Black Friday: AirPods Pro 2 a $75.000 hasta el 8 de diciembre". Si lo dejas vacío, el agente ofrece los precios rebajados y combos del catálogo.$t$)
+on conflict (clave) do nothing;
+
+-- 2) Prompt: sección de promociones + escalar solo descuentos EXTRA + recordar la etiqueta.
+update public.bot_textos set
+  valor = replace(replace(valor,
+    $t$NUNCA: confirmes un pago$t$,
+    $t$PROMOCIONES Y DESCUENTOS: si el cliente pregunta por promociones, ofertas, descuentos, rebajas o combos, o dice que vio una promo en Instagram o en redes, RESPÓNDELE TÚ (no escales): dile los productos con precio rebajado (los que dicen "antes" en el catálogo), los combos y estas promociones vigentes, con precios exactos, y manda el link de pedidos:
+[PROMOCIONES]
+Si pregunta por un producto en promo, dale el precio de promo y el precio de antes. Solo escala si menciona una promoción o un precio que NO aparece aquí ni en el catálogo, o si pide un descuento adicional sobre estos precios.
+
+NUNCA: confirmes un pago$t$),
+    $t$está molesto, pide descuento, pide hablar con una persona$t$,
+    $t$está molesto, pide un descuento adicional a los precios y promociones de arriba, pide hablar con una persona$t$)
+  || E'\nCada vez que escales, la última línea de tu respuesta DEBE ser [ESCALAR: motivo corto]. Nunca digas "ya te atendemos" sin esa línea.',
+  actualizado_en = now()
+where clave = 'prompt_sistema' and valor not like '%PROMOCIONES Y DESCUENTOS%';

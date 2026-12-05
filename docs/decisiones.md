@@ -83,3 +83,11 @@
 - "Ya hice el pedido" o un número INZ sin la frase (`YA_PIDIO`): solo si no se mandó en las últimas 24 h.
 - No la activan: "ya pagué", "ya te transferí", "¿dónde va mi pedido?", "¿aceptan Sistecrédito?" (esas las responde la IA o escalan).
 - Probado con 22 frases antes de desplegar (versión 20, sin caída).
+
+### 05/12 — Promociones y descuentos
+- Problema: cuando preguntaban por promos o descuentos, a veces el cliente recibía "Ya te atendemos…" y a Mauxy no le llegaba aviso. Causa: la IA escribía el texto de escalamiento pero olvidaba la etiqueta `[ESCALAR: …]`, y el código solo avisaba con la etiqueta exacta.
+- Código (versión 21): `detectarEscalamiento` reconoce la etiqueta con otros formatos (sin corchetes, en negrita) y también el texto de escalamiento sin etiqueta → igual avisa por Telegram y pausa. Si la respuesta queda vacía, manda el texto de escalamiento. Probado con 7 casos.
+- Prompt: nueva sección PROMOCIONES Y DESCUENTOS: el agente responde (precios rebajados del catálogo, combos y el texto `promociones`) y manda el link. Solo escala si es una promo que no conoce o un descuento adicional. Al final, recordatorio obligatorio de la etiqueta.
+- Nuevo texto editable `promociones` en `bot_textos` (vacío por ahora): Mauxy escribe ahí las promos de Instagram.
+- Pendiente de decisión de Mauxy: si el agente puede dar el código INIZI10.
+- SQL en `supabase/007_promociones.sql`.

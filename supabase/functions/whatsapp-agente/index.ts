@@ -270,6 +270,7 @@ async function armarPrompt(t: Record<string, string>) {
     '[CATALOGO]': catalogo || '(catálogo no disponible: escala)', '[ZONAS]': zonasTxt || '(domicilios no disponibles: escala)',
     '[HORARIO]': t.horario, '[FORMAS_PAGO]': t.formas_pago, '[SISTECREDITO]': t.sistecredito,
     '[GARANTIA]': t.garantia, '[TEXTO_ESCALAR]': t.texto_escalar,
+    '[PROMOCIONES]': (t.promociones ?? '').trim() || '(No hay promociones adicionales; usa los precios rebajados y combos del catálogo.)',
   };
   let prompt = t.prompt_sistema;
   for (const [k, v] of Object.entries(reemplazos)) prompt = prompt.split(k).join(v ?? '');
@@ -309,6 +310,22 @@ async function preguntarGemini(sistema: string, historial: { rol: string; texto:
     }
   }
   return null;
+}
+
+// ¿La IA quiere pasarle el chat a Mauxy? Reconoce la etiqueta [ESCALAR: motivo] aunque venga
+// sin corchetes o con otro formato, y también cuando la IA escribe el texto de escalamiento
+// ("Ya te atendemos…") pero olvida la etiqueta: antes eso dejaba al cliente esperando sin
+// que a Mauxy le llegara el aviso.
+function detectarEscalamiento(respuesta: string, textoEscalar: string) {
+  const re = /[\[(*_]*\s*ESCALAR\s*:?\s*([^\]\n)]*)[\])*_]*/i;
+  const m = respuesta.match(re);
+  const limpio = respuesta.replace(new RegExp(re.source, 'gi'), '').replace(/\n{3,}/g, '\n\n').trim();
+  if (m) return { marca: (m[1] || '').replace(/[*_]+/g, '').trim() || 'caso para ti', limpio };
+  const clave = normalizar(textoEscalar || '').replace(/[^a-z ]/g, '').trim().slice(0, 20);
+  if (clave && normalizar(respuesta).replace(/[^a-z ]/g, '').includes(clave)) {
+    return { marca: 'la IA dijo que lo atiendes tú (sin motivo)', limpio };
+  }
+  return { marca: '', limpio };
 }
 
 // ---------------------------------------------------------------------
@@ -418,16 +435,17 @@ async function procesarRecibido(evento: any) {
     await escalar(phoneId, tel, t, 'La IA no respondió (Gemini saturado o caído)', texto);
     return;
   }
-  const marca = respuesta.match(/\[ESCALAR:\s*([^\]]*)\]/i);
-  let limpio = respuesta.replace(/\[ESCALAR:[^\]]*\]/gi, '').trim();
+  const { marca, limpio: sinMarca } = detectarEscalamiento(respuesta, t.texto_escalar);
+  let limpio = sinMarca;
   if (yaMandoLink && !pideLink) limpio = quitarLink(limpio, t.link_pedidos) || limpio;
   if (marca) {
     const { enHorario: h } = horaColombia();
-    const final = h ? limpio : (limpio.replace(t.texto_escalar, '').trim() || t.texto_escalar_fuera_horario);
+    const final = h ? (limpio || t.texto_escalar)
+      : (limpio.replace(t.texto_escalar, '').trim() || t.texto_escalar_fuera_horario);
     await enviarWhatsApp(phoneId, tel, final);
     await guardar(tel, 'agente', final);
     await pausar(tel, MINUTOS_PAUSA_ESCALADO, 'escalado');
-    await avisarMauxy(`🙋 Te necesitan en WhatsApp\nMotivo: ${marca[1].trim() || 'caso para ti'}\nCliente: +${tel}\nÚltimo mensaje: ${texto.slice(0, 300)}\n${linkChat(tel)}`, tel);
+    await avisarMauxy(`🙋 Te necesitan en WhatsApp\nMotivo: ${marca}\nCliente: +${tel}\nÚltimo mensaje: ${texto.slice(0, 300)}\n${linkChat(tel)}`, tel);
     return;
   }
   await enviarWhatsApp(phoneId, tel, limpio);
