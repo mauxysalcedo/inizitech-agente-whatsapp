@@ -19,3 +19,13 @@ NUNCA: confirmes un pago$t$),
   || E'\nCada vez que escales, la última línea de tu respuesta DEBE ser [ESCALAR: motivo corto]. Nunca digas "ya te atendemos" sin esa línea.',
   actualizado_en = now()
 where clave = 'prompt_sistema' and valor not like '%PROMOCIONES Y DESCUENTOS%';
+
+-- 3) (05/12) Combos y promos ya tienen descuento: no hay descuento extra sobre ellos (decisión de Mauxy).
+update public.bot_textos set
+  valor = replace(replace(valor,
+    $t$Solo escala si menciona una promoción o un precio que NO aparece aquí ni en el catálogo, o si pide un descuento adicional sobre estos precios.$t$,
+    $t$Los combos y los productos en promoción YA tienen el descuento aplicado: si el cliente pide descuento sobre un combo o un producto en promo, explícale amablemente que ese precio ya es de promoción y no tiene descuento adicional, y manda el link. En ese caso NO escales. Solo escala si menciona una promoción o un precio que NO aparece aquí ni en el catálogo, o si pide descuento en un producto que no está en promoción ni es combo.$t$),
+    $t$pide un descuento adicional a los precios y promociones de arriba$t$,
+    $t$pide descuento en un producto que no está en promoción ni es combo$t$),
+  actualizado_en = now()
+where clave = 'prompt_sistema';

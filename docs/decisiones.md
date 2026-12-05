@@ -91,3 +91,4 @@
 - Nuevo texto editable `promociones` en `bot_textos` (vacío por ahora): Mauxy escribe ahí las promos de Instagram.
 - Pendiente de decisión de Mauxy: si el agente puede dar el código INIZI10.
 - SQL en `supabase/007_promociones.sql`.
+- (05/12) Decisión de Mauxy: combos y productos en promo ya tienen el descuento aplicado → no hay descuento extra sobre ellos. Si lo piden, el agente lo explica (no escala). Descuento en un producto que no está en promo ni es combo → escala.
