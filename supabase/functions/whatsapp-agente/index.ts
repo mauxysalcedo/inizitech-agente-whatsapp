@@ -369,7 +369,16 @@ async function procesarRecibido(evento: any) {
   const msg = evento?.message ?? {};
   const phoneId = String(evento?.phone_number_id ?? evento?.conversation?.phone_number_id ?? '');
   const tel = soloDigitos(msg.from || evento?.conversation?.phone_number);
-  if (!phoneId || !tel) return;
+  // Meta puede mandar, en vez del número, un ID anónimo del usuario (BSUID, ej. "CO.1234…").
+  // El agente aún no sabe responder a esos: no se queda callado, le avisa a Mauxy.
+  if (!phoneId || !/^[0-9]{8,15}$/.test(tel)) {
+    const tieneBsuid = !!(msg.from_user_id || msg.business_scoped_user_id || evento?.conversation?.business_scoped_user_id);
+    const nombre = String(evento?.conversation?.kapso?.contact_name ?? evento?.conversation?.contact_name ?? '').slice(0, 60);
+    await registrar(tel.slice(-4), 'sin_numero',
+      `from ${msg.from ? `no es número (largo ${String(msg.from).length})` : 'vacío'}${tieneBsuid ? ' · trae BSUID' : ''}${phoneId ? '' : ' · sin phone_number_id'}`);
+    await avisarMauxy(`⚠️ Llegó un mensaje que el agente no pudo responder (WhatsApp no mandó el número del cliente).${nombre ? `\nContacto: ${nombre}` : ''}\nRespóndele tú desde el celular o la bandeja de Kapso.`);
+    return;
+  }
 
   const prueba = env('NUMEROS_PRUEBA').split(',').map(soloDigitos).filter(Boolean);
   if (prueba.length > 0 && !prueba.includes(tel)) return; // modo prueba: solo números autorizados
@@ -665,6 +674,11 @@ async function procesar(nombreEvento: string, cuerpo: any) {
       console.error('Error procesando evento:', String(err));
       const tel = soloDigitos(e?.message?.from || e?.conversation?.phone_number);
       await registrar(tel, 'error', String(err).slice(0, 250));
+      // Nunca quedarse callado sin avisar: si algo falla con un mensaje de un cliente, Mauxy se entera.
+      if (nombreEvento === 'whatsapp.message.received') {
+        await avisarMauxy(`⚠️ El agente tuvo un error y NO le respondió a un cliente. Respóndele tú.${tel ? `\nCliente: +${tel}\n${linkChat(tel)}` : ''}`)
+          .catch(() => {});
+      }
     }
   }
 }

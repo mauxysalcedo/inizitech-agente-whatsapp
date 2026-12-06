@@ -103,3 +103,8 @@
 - Si Kapso falla al enviar una respuesta, ahora también avisa a Mauxy por Telegram ("⚠️ El agente NO pudo responderle…").
 - Para revisar: `select (creado_en at time zone 'America/Bogota') hora, tel4, evento, detalle from bot_bitacora order by id desc limit 50;`
 - Si un cliente dice que no le respondieron y en la bitácora NO aparece "recibido" para sus 4 dígitos → el mensaje nunca llegó: revisar Kapso (webhook, entregas, número conectado).
+
+### 06/12 — Versión 24: nunca callado sin avisar
+- Mauxy confirmó que los mensajes de Vladimir (30/11, 3:02–3:23 p. m.) SÍ llegaron a la bandeja de Kapso, pero el agente no respondió ni avisó. Causa más probable: Meta mandó un ID anónimo del usuario (BSUID, "CO.…") en vez del número; el agente no lo reconocía y fallaba en silencio (o salía sin hacer nada si no había número).
+- Ahora: si el remitente no trae un número válido → bitácora `sin_numero` (dice si trae BSUID) + aviso a Telegram con el nombre del contacto. Si cualquier error interrumpe un mensaje → bitácora `error` + aviso a Telegram.
+- Pendiente si la bitácora confirma BSUID: responder usando `recipient` (BSUID) en vez de `to`, y ajustar las tablas para aceptar ese ID.
