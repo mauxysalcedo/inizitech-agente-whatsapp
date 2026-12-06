@@ -145,6 +145,11 @@ const activar = (telefono: string) => rpc('activar_chat', { p_telefono: telefono
 const guardar = (telefono: string, rol: 'cliente' | 'agente', texto: string, wamid = '') =>
   rpc<boolean>('guardar_mensaje', { p_telefono: telefono, p_rol: rol, p_texto: texto, p_wamid: wamid });
 
+// Bitácora: qué hizo el agente con cada mensaje (sin el texto; solo últimos 4 dígitos). Nunca rompe nada.
+const registrar = (telefono: string, evento: string, detalle = '') =>
+  rpc('registrar_evento', { p_telefono: telefono, p_evento: evento, p_detalle: detalle.slice(0, 300) })
+    .catch((e) => console.error('bitácora:', String(e)));
+
 type Msg = { rol: string; texto: string };
 
 // ¿Cambió la memoria desde que se leyó? (llegó otro mensaje del cliente o alguien ya respondió)
@@ -172,7 +177,14 @@ async function enviarWhatsApp(phoneNumberId: string, a: string, texto: string) {
     headers: { 'X-API-Key': env('KAPSO_API_KEY'), 'Content-Type': 'application/json' },
     body: JSON.stringify({ messaging_product: 'whatsapp', to: a, type: 'text', text: { body: texto } }),
   });
-  if (!r.ok) console.error('Kapso envío falló', r.status, await r.text());
+  if (!r.ok) {
+    const err = (await r.text()).slice(0, 200);
+    console.error('Kapso envío falló', r.status, err);
+    await registrar(a, 'envio_fallo', `Kapso ${r.status}: ${err}`);
+    await avisarMauxy(`⚠️ El agente NO pudo responderle a un cliente (Kapso ${r.status}). Respóndele tú.\nCliente: +${a}\n${linkChat(a)}`, a);
+    return false;
+  }
+  return true;
 }
 
 const chatsAvisos = () =>
@@ -338,6 +350,7 @@ async function escalar(phoneId: string, tel: string, t: Record<string, string>, 
   await guardar(tel, 'agente', respuesta);
   await pausar(tel, MINUTOS_PAUSA_ESCALADO, 'escalado');
   await avisarMauxy(`🙋 Te necesitan en WhatsApp\nMotivo: ${motivo}\nCliente: +${tel}\nÚltimo mensaje: ${ultimo.slice(0, 300)}\n${linkChat(tel)}`, tel);
+  await registrar(tel, 'escalo', motivo);
 }
 
 // Anuncio de Instagram/Facebook que trajo al cliente (Meta lo manda en el primer mensaje como
@@ -374,10 +387,11 @@ async function procesarRecibido(evento: any) {
   // Mensaje con número de pedido (INZ-1023) pero sin la frase: ej. "ya hice el pedido INZ-1023".
   const numeroPedido = tipo === 'text' ? (texto.toUpperCase().match(/\bINZ-?\d{3,}\b/)?.[0] ?? '') : '';
   const guardado = confirmaPedido ? '[Cliente confirmó un pedido]' : (resumen || '[mensaje]');
+  await registrar(tel, 'recibido', `${tipo}${anuncio ? ' · de anuncio' : ''}`);
   const nuevo = await guardar(tel, 'cliente', guardado, String(msg.id ?? ''));
-  if (!nuevo) return;
+  if (!nuevo) { await registrar(tel, 'repetido', 'Kapso reenvió el mismo mensaje'); return; }
 
-  if (await estaPausado(tel)) return; // Mauxy está atendiendo
+  if (await estaPausado(tel)) { await registrar(tel, 'en_pausa', 'no responde: Mauxy atiende o ya se escaló'); return; } // Mauxy está atendiendo
 
   const t = await textos();
   const { enHorario } = horaColombia();
@@ -396,6 +410,7 @@ async function procesarRecibido(evento: any) {
   if (mandarPago) {
     await enviarWhatsApp(phoneId, tel, t.mensaje_formas_pago);
     await guardar(tel, 'agente', '[Se enviaron las formas de pago]');
+    await registrar(tel, 'formas_pago', confirmaPedido ? 'pedido de la página' : 'preguntó cómo pagar');
     const numero = numeroPedido || '(sin número)';
     if ((confirmaPedido || numeroPedido) && tn.includes('sistecr')) {
       await avisarMauxy(`🧾 Pedido ${numero} con Sistecrédito\nCliente: +${tel}\n${linkChat(tel)}`, tel);
@@ -410,6 +425,7 @@ async function procesarRecibido(evento: any) {
     await guardar(tel, 'agente', respuesta);
     await pausar(tel, MINUTOS_PAUSA_ESCALADO, 'escalado');
     await avisarMauxy(`💰 Posible comprobante de pago (${tipo === 'image' ? 'foto' : 'archivo'})\nCliente: +${tel}\nRevísalo en WhatsApp antes de confirmar.\n${linkChat(tel)}`, tel);
+    await registrar(tel, 'comprobante', tipo);
     return;
   }
 
@@ -417,6 +433,7 @@ async function procesarRecibido(evento: any) {
   if (tipo !== 'text') {
     await enviarWhatsApp(phoneId, tel, t.texto_no_soportado);
     await guardar(tel, 'agente', t.texto_no_soportado);
+    await registrar(tel, 'no_soportado', tipo);
     return;
   }
 
@@ -429,8 +446,8 @@ async function procesarRecibido(evento: any) {
   // (guardar_mensaje corta a 4000 caracteres; por eso el caso de textos muy largos)
   const esElMismo = !!ultimoMsg && (ultimoMsg.texto === guardado ||
     (ultimoMsg.texto.length >= 3900 && guardado.startsWith(ultimoMsg.texto)));
-  if (!ultimoMsg || ultimoMsg.rol !== 'cliente' || !esElMismo) return; // llegó otro más nuevo o ya se respondió
-  if (await estaPausado(tel)) return;
+  if (!ultimoMsg || ultimoMsg.rol !== 'cliente' || !esElMismo) { await registrar(tel, 'agrupado', 'llegó otro mensaje: se responde todo junto'); return; } // llegó otro más nuevo o ya se respondió
+  if (await estaPausado(tel)) { await registrar(tel, 'en_pausa', 'Mauxy tomó el chat mientras esperaba'); return; }
   // El link de pedidos va solo una vez por conversación (revisa las 24 h completas, no solo 10 mensajes).
   const yaMandoLink = historial.some((m) => m.rol === 'agente' && contieneLink(m.texto, t.link_pedidos)) ||
     await rpc<boolean>('link_enviado', { p_telefono: tel }).catch(() => false);
@@ -444,7 +461,7 @@ async function procesarRecibido(evento: any) {
   // Si mientras Gemini pensaba llegó otro mensaje del cliente, esta respuesta ya quedó vieja:
   // la descarta y responde el aviso más nuevo, con todo junto (evita respuestas dobles).
   // Y si Mauxy tomó el chat mientras tanto, tampoco responde.
-  if (await llegoOtroMensaje(tel, historial) || await estaPausado(tel)) return;
+  if (await llegoOtroMensaje(tel, historial) || await estaPausado(tel)) { await registrar(tel, 'descartado', 'llegó otro mensaje o Mauxy tomó el chat mientras la IA pensaba'); return; }
   if (!respuesta) {
     await escalar(phoneId, tel, t, 'La IA no respondió (Gemini saturado o caído)', texto);
     return;
@@ -460,10 +477,12 @@ async function procesarRecibido(evento: any) {
     await guardar(tel, 'agente', final);
     await pausar(tel, MINUTOS_PAUSA_ESCALADO, 'escalado');
     await avisarMauxy(`🙋 Te necesitan en WhatsApp\nMotivo: ${marca}\nCliente: +${tel}\nÚltimo mensaje: ${texto.slice(0, 300)}\n${linkChat(tel)}`, tel);
+    await registrar(tel, 'escalo', marca);
     return;
   }
-  await enviarWhatsApp(phoneId, tel, limpio);
+  const enviado = await enviarWhatsApp(phoneId, tel, limpio);
   await guardar(tel, 'agente', limpio);
+  if (enviado) await registrar(tel, 'respondio', `IA · ${limpio.length} caracteres`);
 }
 
 async function procesarEnviado(evento: any) {
@@ -471,7 +490,7 @@ async function procesarEnviado(evento: any) {
   const msg = evento?.message ?? {};
   if (msg?.kapso?.origin !== 'business_app') return;
   const tel = soloDigitos(evento?.conversation?.phone_number || msg.to);
-  if (tel) await pausar(tel, MINUTOS_PAUSA_MAUXY, 'mauxy_escribio');
+  if (tel) { await pausar(tel, MINUTOS_PAUSA_MAUXY, 'mauxy_escribio'); await registrar(tel, 'mauxy_escribio', 'pausa 30 min'); }
 }
 
 // Tarea programada (pg_cron, cada minuto): audios sin texto después de unos minutos → pasan a Mauxy.
@@ -644,6 +663,8 @@ async function procesar(nombreEvento: string, cuerpo: any) {
       else if (nombreEvento === 'whatsapp.message.sent') await procesarEnviado(e);
     } catch (err) {
       console.error('Error procesando evento:', String(err));
+      const tel = soloDigitos(e?.message?.from || e?.conversation?.phone_number);
+      await registrar(tel, 'error', String(err).slice(0, 250));
     }
   }
 }
@@ -676,11 +697,16 @@ Deno.serve(async (req) => {
   }
   const crudo = await req.text();
   if (!(await verificarFirma(crudo, req.headers.get('X-Webhook-Signature')))) {
+    if (req.headers.get('X-Webhook-Signature')) await registrar('', 'firma_invalida', 'aviso con firma que no coincide');
     return new Response('no autorizado', { status: 401 });
   }
   let cuerpo: any;
   try { cuerpo = JSON.parse(crudo); } catch { return new Response('json inválido', { status: 400 }); }
   const evento = req.headers.get('X-Webhook-Event') ?? '';
+  if (evento !== 'whatsapp.message.received' && evento !== 'whatsapp.message.sent') {
+    // @ts-ignore EdgeRuntime existe en Supabase Edge Functions
+    EdgeRuntime.waitUntil(registrar('', 'evento_otro', evento || '(sin nombre)'));
+  }
   // Responder rápido a Kapso y trabajar por detrás.
   // @ts-ignore EdgeRuntime existe en Supabase Edge Functions
   EdgeRuntime.waitUntil(procesar(evento, cuerpo));

@@ -95,3 +95,11 @@
 - (06/12) "Hola, quiero más información" = mensaje automático de un anuncio de Instagram (Click to WhatsApp). El agente saluda, ofrece promos y combos con precios, pregunta cuál le interesa y manda el link. No escala. Mejora posible: leer el `referral` que Kapso manda en el primer mensaje de un anuncio para saber QUÉ anuncio fue (requiere cambio de código).
 - (06/12) Versión 22: el agente lee el `referral` de Meta (título y texto del anuncio de Instagram que trajo al cliente) y lo agrega al mensaje como "[Viene del anuncio de Instagram: …]". La IA responde directo sobre ese producto con los precios del catálogo. Si el anuncio promete algo que no está en el catálogo, escala. Los audios siguen guardándose como "[audio]" exacto (lo necesita la tarea de audios).
 - (06/12) Precio Combo 2 relojes: $109.000 en Supabase (página y agente). En Shopify las 3 variantes pasaron de $114.400 a $113.360 (= $109.000 + 4 % que se suma en Shopify por la comisión de la pasarela).
+
+### 06/12 — Bitácora del agente (versión 23)
+- Caso que la motivó: Vladimir escribió el lunes 30/11 entre 3:02 y 3:23 p. m. (6 mensajes) y no recibió respuesta ni hubo aviso a Telegram. No estaba en pausa y el código era el mismo que funcionó después; los registros de ese día ya se habían borrado (Supabase gratis guarda 24 h), así que no se pudo saber si Kapso no entregó o si falló el envío.
+- Nueva tabla `bot_bitacora` (RLS cerrada, se borra a los 30 días): hora, últimos 4 dígitos, evento y detalle técnico. Nunca el texto del mensaje.
+- Eventos: recibido, repetido, en_pausa, formas_pago, comprobante, no_soportado, agrupado, descartado, respondio, escalo, envio_fallo, mauxy_escribio, error, firma_invalida, evento_otro.
+- Si Kapso falla al enviar una respuesta, ahora también avisa a Mauxy por Telegram ("⚠️ El agente NO pudo responderle…").
+- Para revisar: `select (creado_en at time zone 'America/Bogota') hora, tel4, evento, detalle from bot_bitacora order by id desc limit 50;`
+- Si un cliente dice que no le respondieron y en la bitácora NO aparece "recibido" para sus 4 dígitos → el mensaje nunca llegó: revisar Kapso (webhook, entregas, número conectado).
