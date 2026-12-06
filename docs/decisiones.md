@@ -92,3 +92,4 @@
 - Pendiente de decisión de Mauxy: si el agente puede dar el código INIZI10.
 - SQL en `supabase/007_promociones.sql`.
 - (05/12) Decisión de Mauxy: combos y productos en promo ya tienen el descuento aplicado → no hay descuento extra sobre ellos. Si lo piden, el agente lo explica (no escala). Descuento en un producto que no está en promo ni es combo → escala.
+- (06/12) "Hola, quiero más información" = mensaje automático de un anuncio de Instagram (Click to WhatsApp). El agente saluda, ofrece promos y combos con precios, pregunta cuál le interesa y manda el link. No escala. Mejora posible: leer el `referral` que Kapso manda en el primer mensaje de un anuncio para saber QUÉ anuncio fue (requiere cambio de código).

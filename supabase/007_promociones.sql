@@ -29,3 +29,13 @@ update public.bot_textos set
     $t$pide descuento en un producto que no está en promoción ni es combo$t$),
   actualizado_en = now()
 where clave = 'prompt_sistema';
+
+-- 4) (06/12) "Hola, quiero más información" = viene de un anuncio de Instagram (decisión de Mauxy).
+update public.bot_textos set
+  valor = replace(valor,
+    $t$PROMOCIONES Y DESCUENTOS:$t$,
+    $t$CLIENTES DE ANUNCIOS DE INSTAGRAM: si el primer mensaje es "Hola, quiero más información", "Hola, quiero más info", "más información" o parecido (sin decir de qué producto), viene de un anuncio de Instagram. Salúdalo en plural, dile en 1 o 2 frases las promociones y combos actuales con sus precios exactos (los productos rebajados, los combos y las promociones vigentes de abajo), pregúntale cuál le interesa y manda el link de pedidos. No escales este caso.
+
+PROMOCIONES Y DESCUENTOS:$t$),
+  actualizado_en = now()
+where clave = 'prompt_sistema' and valor not like '%CLIENTES DE ANUNCIOS DE INSTAGRAM%';
