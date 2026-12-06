@@ -340,6 +340,18 @@ async function escalar(phoneId: string, tel: string, t: Record<string, string>, 
   await avisarMauxy(`🙋 Te necesitan en WhatsApp\nMotivo: ${motivo}\nCliente: +${tel}\nÚltimo mensaje: ${ultimo.slice(0, 300)}\n${linkChat(tel)}`, tel);
 }
 
+// Anuncio de Instagram/Facebook que trajo al cliente (Meta lo manda en el primer mensaje como
+// "referral": título y texto del anuncio). No son datos personales. Devuelve '' si no hay.
+function textoAnuncio(msg: any, evento: any) {
+  const r = msg?.referral ?? msg?.kapso?.referral ?? evento?.referral ?? null;
+  if (!r || typeof r !== 'object') return '';
+  const limpiar = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const titulo = limpiar(r.headline, 120);
+  const cuerpo = limpiar(r.body, 300);
+  if (!titulo && !cuerpo) return '\n[Viene de un anuncio de Instagram]';
+  return `\n[Viene del anuncio de Instagram: "${titulo}"${cuerpo ? ` — ${cuerpo}` : ''}]`;
+}
+
 async function procesarRecibido(evento: any) {
   const msg = evento?.message ?? {};
   const phoneId = String(evento?.phone_number_id ?? evento?.conversation?.phone_number_id ?? '');
@@ -354,7 +366,9 @@ async function procesarRecibido(evento: any) {
   const texto = String(msg.text?.body ?? msg.kapso?.content ?? '').trim();
 
   // Guardar primero: si el aviso llega repetido (mismo wamid), no se responde dos veces.
-  const resumen = tipo === 'text' ? texto : `[${tipo}]`;
+  // Si viene de un anuncio (Click to WhatsApp), se agrega qué anuncio vio para que la IA responda sobre eso.
+  const anuncio = textoAnuncio(msg, evento);
+  const resumen = tipo === 'text' ? texto + anuncio : `[${tipo}]`;
   // Pedido de la página: la frase puede venir con algo antes ("Hola, quiero confirmar…").
   const confirmaPedido = tipo === 'text' && normalizar(texto).includes('quiero confirmar mi pedido');
   // Mensaje con número de pedido (INZ-1023) pero sin la frase: ej. "ya hice el pedido INZ-1023".

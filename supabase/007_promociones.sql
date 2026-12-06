@@ -39,3 +39,12 @@ update public.bot_textos set
 PROMOCIONES Y DESCUENTOS:$t$),
   actualizado_en = now()
 where clave = 'prompt_sistema' and valor not like '%CLIENTES DE ANUNCIOS DE INSTAGRAM%';
+
+-- 5) (06/12) Saber QUÉ anuncio vio el cliente (el código agrega "[Viene del anuncio de Instagram: ...]").
+update public.bot_textos set
+  valor = replace(valor,
+    $t$pregúntale cuál le interesa y manda el link de pedidos. No escales este caso.$t$,
+    $t$pregúntale cuál le interesa y manda el link de pedidos. No escales este caso.
+Si el mensaje del cliente trae una línea "[Viene del anuncio de Instagram: ...]", ese es el anuncio que vio: respóndele directo sobre ese producto o promoción, con el precio del catálogo o de las promociones vigentes, y manda el link. No le menciones esa línea ni digas "vi que vienes del anuncio". Si el anuncio menciona un precio o un beneficio que no está en el catálogo ni en las promociones, no lo confirmes: escala.$t$),
+  actualizado_en = now()
+where clave = 'prompt_sistema' and valor not like '%[Viene del anuncio de Instagram: ...]%';
