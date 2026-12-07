@@ -108,3 +108,13 @@
 - Mauxy confirmó que los mensajes de Vladimir (30/11, 3:02–3:23 p. m.) SÍ llegaron a la bandeja de Kapso, pero el agente no respondió ni avisó. Causa más probable: Meta mandó un ID anónimo del usuario (BSUID, "CO.…") en vez del número; el agente no lo reconocía y fallaba en silencio (o salía sin hacer nada si no había número).
 - Ahora: si el remitente no trae un número válido → bitácora `sin_numero` (dice si trae BSUID) + aviso a Telegram con el nombre del contacto. Si cualquier error interrumpe un mensaje → bitácora `error` + aviso a Telegram.
 - Pendiente si la bitácora confirma BSUID: responder usando `recipient` (BSUID) en vez de `to`, y ajustar las tablas para aceptar ese ID.
+
+## 07/12/2026 — Agente en Instagram (DM)
+- Decisión de Mauxy: el mismo cerebro (precios, promos, textos de Supabase) con estilo de Instagram: 1-2 frases + link de pedido. Pagos, llave, comprobantes y pedidos se llevan al WhatsApp 304 (allí está todo montado).
+- Función aparte `instagram-agente` (versión 1) para no arriesgar WhatsApp. Conexión directa con Meta (Instagram API con Instagram Login), sin Kapso. $0.
+- Tablas del bot aceptan 'ig' + IGSID (migración 009). Bitácora con eventos `ig_*`. Avisos a Telegram con "📸 Instagram" y el @usuario del cliente.
+- Si Mauxy responde desde la app de Instagram (eco), el agente se calla 30 min. Los ecos de las respuestas del propio agente se ignoran.
+- El /apagar general (fila 00000000) también apaga Instagram.
+- Probado con 12 situaciones simuladas.
+- Falta (Mauxy): permitir acceso a mensajes en Instagram; agregar Instagram a la app de Meta "Inizitech Agente"; secretos IG_ACCESS_TOKEN, IG_APP_SECRET, IG_VERIFY_TOKEN; webhook a https://wzodisidcsvbsbdyzkty.supabase.co/functions/v1/instagram-agente (campo `messages`); app en vivo (política de privacidad).
+- Ojo: el token de Instagram dura 60 días; hay que renovarlo (pendiente automatizar).
